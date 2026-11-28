@@ -31,7 +31,7 @@ Os nomes de comandos, opções avançadas, caminhos técnicos e variáveis de am
 
 ## Dados e atualizações
 
-Saves, configurações e cache continuam na pasta `Saved Games\KLBF Lab` para preservar os dados existentes. O launcher chama-se **Neves Launcher Lite** e o atalho gerado usa esse nome. A busca de atualizações do projeto original está desativada por padrão para impedir que uma atualização substitua suas personalizações. Quando esta versão tiver um repositório próprio, configure `KLBF_UPDATE_URL` com o endpoint de releases dela.
+Salvamentos, configurações e cache continuam na pasta `Saved Games\KLBF Lab` para preservar os dados existentes. O launcher chama-se **Neves Launcher Lite** e o atalho gerado usa esse nome. A busca de atualizações do projeto original está desativada por padrão para impedir que uma atualização substitua suas personalizações. Configure `KLBF_UPDATE_URL` com o endereço das versões deste repositório para habilitar as atualizações próprias.
 
 ## Créditos e licença
 

@@ -1,4 +1,4 @@
-# Best settings found on an RTX 4080 SUPER / 9800X3D (2026-11-28). Run from the repo root after building:
+﻿# Best settings found on an RTX 4080 SUPER / 9800X3D (2026-11-28). Run from the repo root after building:
 #   cargo build --profile diagfast -p victory --features diagnostics,mimalloc
 # Set VICTORY_GAME_DIR to your game folder and VICTORY_STREAMLINE_DIR to your NVIDIA Streamline bin\x64 folder (for DLSS), or remove VICTORY_DLSS.
 param([string]$Game = $env:VICTORY_GAME_DIR)

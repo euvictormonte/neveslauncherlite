@@ -1,4 +1,4 @@
-# KLBF Lab: the run logs, "Report a bug" and the preparation's steps, headless (no window, no game).
+﻿# KLBF Lab: the run logs, "Report a bug" and the preparation's steps, headless (no window, no game).
 # powershell -NoProfile -File tests\launcher-logs.ps1
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot

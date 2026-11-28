@@ -4,7 +4,7 @@ Esta é uma modificação local da base KLBF Lab `stable-amd`. O histórico téc
 
 ## Personalização comunitária
 
-- Launcher do Windows localizado para português do Brasil: abas, botões, descrições, dicas, atalhos, benchmark, saves e mensagens de estado.
+- Launcher do Windows localizado para português do Brasil: abas, botões, descrições, dicas, atalhos, teste de desempenho, salvamentos e mensagens de estado.
 - Tema do launcher e da moldura da janela do jogo atualizado para fundo `#10191f` e detalhes `#1cc8ff`.
 - Marca **Neves Launcher Lite** e o logo fornecido aplicados ao launcher, executável, janelas e capturas.
 - README e instruções de compilação em português.

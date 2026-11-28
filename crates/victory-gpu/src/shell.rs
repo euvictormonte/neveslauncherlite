@@ -129,14 +129,14 @@ pub fn caption(fps: f64) -> String {
     format!("Neves Launcher Lite \u{b7} {fps:.0} FPS \u{b7} {ms} ms")
 }
 
-/// `caption` with `sep` and "compiling N shaders" after it while `making` host pipelines are
+/// `caption` with `sep` and "compilando N shaders" after it while `making` host pipelines are
 /// queued and not made yet (the frame line's "(N being made)"); unchanged at 0. No percentage:
 /// the queue grows as the title asks, so there is no total to measure against.
 pub fn compiling(caption: String, sep: &str, making: u64) -> String {
     match making {
         0 => caption,
-        1 => format!("{caption}{sep}compiling 1 shader"),
-        n => format!("{caption}{sep}compiling {n} shaders"),
+        1 => format!("{caption}{sep}compilando 1 shader"),
+        n => format!("{caption}{sep}compilando {n} shaders"),
     }
 }
 

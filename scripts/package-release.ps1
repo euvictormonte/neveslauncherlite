@@ -1,4 +1,4 @@
-# KLBF Lab: the players' zip (release.yml, and a local dry run). Only our own files: never any file of the
+﻿# KLBF Lab: the players' zip (release.yml, and a local dry run). Only our own files: never any file of the
 # title, and no third-party binary (the launcher fetches Microsoft's Agility SDK and AMD's FSR DLLs from
 # their official sources on the first start, Install-KlbfComponent in launcher-menu.ps1).
 #
@@ -27,7 +27,7 @@ if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
 Copy-Item -LiteralPath $Victory -Destination (Join-Path $stage 'victory.exe')
-foreach ($f in 'play.ps1', 'launcher-menu.ps1', 'LICENSE', 'README.upstream.md') { Copy-Item -LiteralPath (Join-Path $Source $f) -Destination $stage }
+foreach ($f in 'play.ps1', 'launcher-menu.ps1', 'LICENSE', 'README.md', 'README.upstream.md') { Copy-Item -LiteralPath (Join-Path $Source $f) -Destination $stage }
 Copy-Item -LiteralPath (Join-Path $Source 'apps\victory\neves-launcher-lite.ico') -Destination (Join-Path $stage 'neves-launcher-lite.ico')
 Copy-Item -LiteralPath (Join-Path $Source 'docs\neves-launcher-lite.png') -Destination (Join-Path $stage 'neves-launcher-lite.png')
 
@@ -35,36 +35,34 @@ Copy-Item -LiteralPath (Join-Path $Source 'docs\neves-launcher-lite.png') -Desti
 . (Join-Path $Source 'launcher-menu.ps1')
 Set-Content -LiteralPath (Join-Path $stage 'Neves Launcher Lite.cmd') -Value (Get-KlbfStarterText) -Encoding ascii
 
-Set-Content -LiteralPath (Join-Path $stage 'README.txt') -Encoding ascii -Value @"
-Neves Launcher Lite $Tag (Windows, 64-bit)
+Set-Content -LiteralPath (Join-Path $stage 'README.txt') -Encoding utf8 -Value @"
+Neves Launcher Lite $Tag (Windows, 64 bits)
 
-1. Extract anywhere.
-2. Open the "Neves Launcher Lite" folder and double-click "Neves Launcher Lite.cmd" (Windows may hide the ".cmd" part). Later, use the desktop shortcut it can create.
-3. Choose your game folder (your own copy).
-4. Play.
+1. Extraia os arquivos em qualquer pasta.
+2. Abra a pasta "Neves Launcher Lite" e clique duas vezes em "Neves Launcher Lite.cmd" (o Windows pode ocultar a extensão ".cmd"). Depois, você também pode usar o atalho criado na área de trabalho.
+3. Selecione a pasta da sua própria cópia do jogo.
+4. Clique em Jogar.
 
-Windows SmartScreen: Neves Launcher Lite is not signed. If Windows says it protected your PC, click
-"More info" then "Run anyway". If it asks whether to open "Neves Launcher Lite", click Open.
+Aviso do Microsoft Defender SmartScreen: o Neves Launcher Lite não possui assinatura digital. Se o Windows informar que protegeu o computador, clique em "Mais informações" e depois em "Executar assim mesmo". Se perguntar se deseja abrir o "Neves Launcher Lite", clique em "Abrir".
 
-If it doesn't start (nothing happens after double-clicking "Neves Launcher Lite.cmd"):
-1. Right-click the zip, Properties, tick "Unblock", OK, then extract it again.
-2. Or right-click play.ps1, "Run with PowerShell".
-When the launcher itself fails, a message says why, and the details are in
-Saved Games\KLBF Lab\logs\launcher-error.txt (attach it to a bug report).
+Se o programa não iniciar (nada acontecer ao clicar duas vezes em "Neves Launcher Lite.cmd"):
+1. Clique com o botão direito no arquivo ZIP, escolha Propriedades, marque "Desbloquear", clique em OK e extraia os arquivos novamente.
+2. Outra opção é clicar com o botão direito em play.ps1 e selecionar "Executar com o PowerShell".
+Se o launcher apresentar um erro, a mensagem explicará o motivo. Os detalhes ficam em
+Saved Games\KLBF Lab\logs\launcher-error.txt. Anexe esse arquivo ao relatar o problema.
 
-The first start downloads two official components once, into this folder, each file checked:
-Microsoft's DirectX 12 Agility SDK (from Microsoft's NuGet) and AMD FSR (AMD FidelityFX SDK v2.4.0,
-from AMD's GitHub), with their licenses beside them. Offline, AMD FSR is skipped and the built-in
-upscaler is used; start again online to get it.
+Na primeira inicialização, dois componentes oficiais são baixados uma vez para esta pasta, e os arquivos são verificados:
+DirectX 12 Agility SDK da Microsoft (pelo NuGet da Microsoft) e AMD FSR (AMD FidelityFX SDK v2.4.0,
+pelo GitHub da AMD). As respectivas licenças acompanham os arquivos. Sem conexão com a internet, o AMD FSR não será instalado e será usado o redimensionador de imagem integrado ao jogo. Conecte-se à internet e inicie o programa novamente para instalar o FSR.
 
-Nothing of the game is included: Neves Launcher Lite only runs your own copy. See LICENSE and README.upstream.md for the base project credits.
-Source and help: https://github.com/PastiiJay/klbf-lab
-Prefer to build it yourself? See BUILD.md in the repository.
+Os arquivos do jogo não estão incluídos: o Neves Launcher Lite executa somente a sua própria cópia. Consulte LICENSE e README.md para obter informações sobre a licença e o uso. Os créditos do projeto de origem estão em README.upstream.md.
+Código-fonte e ajuda: https://github.com/euvictormonte/neveslauncherlite
+Para compilar o projeto, consulte BUILD.md no repositório.
 "@
 # (low-end beta) A beta tag (v26.11.3-lowend-beta1) says so at the top: untested, experimental switches off
 if ($Tag -match '-beta') {
     $readme = Join-Path $stage 'README.txt'
-    Set-Content -LiteralPath $readme -Encoding ascii -Value ("BETA, UNTESTED: a test build. Its experimental switches (Settings, Experimental tab) are all off by default." + [Environment]::NewLine + [Environment]::NewLine + (Get-Content -LiteralPath $readme -Raw))
+    Set-Content -LiteralPath $readme -Encoding utf8 -Value ("VERSÃO BETA, NÃO TESTADA: versão de avaliação. Todas as opções experimentais (Configurações, aba Experimental) vêm desativadas por padrão." + [Environment]::NewLine + [Environment]::NewLine + (Get-Content -LiteralPath $readme -Raw))
 }
 
 # The version the launcher shows and compares with GitHub's latest release (Get-KlbfVersion)

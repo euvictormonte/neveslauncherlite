@@ -1,7 +1,29 @@
-# KLBF Lab: the launcher's setup window and shader preparation, dot-sourced by play.ps1.
+﻿# KLBF Lab: the launcher's setup window and shader preparation, dot-sourced by play.ps1.
 # Settings: <home>\launcher\settings.json (the current choice) and presets\<name>.json (KLBF_LAUNCHER_DIR
 # moves that folder, for tests). <home> = Saved Games\KLBF Lab (Get-KlbfHome): data, cache, launcher,
 # save-backups, bench-data.
+
+# Some locked-down Windows PowerShell sessions omit the utility module's Get-FileHash cmdlet. Keep the
+# launcher's checksum checks available there too, using the same .NET SHA implementations.
+if (-not (Get-Command Get-FileHash -ErrorAction SilentlyContinue)) {
+    function Get-FileHash {
+        [CmdletBinding()]
+        param(
+            [Parameter(Mandatory = $true)][string]$LiteralPath,
+            [ValidateSet('SHA1', 'SHA256', 'SHA384', 'SHA512', 'MD5')][string]$Algorithm = 'SHA256'
+        )
+        $stream = [System.IO.File]::OpenRead($LiteralPath)
+        $hasher = [System.Security.Cryptography.HashAlgorithm]::Create($Algorithm)
+        try {
+            $bytes = $hasher.ComputeHash($stream)
+            $hex = ([System.BitConverter]::ToString($bytes)).Replace('-', '')
+            [pscustomobject]@{ Algorithm = $Algorithm; Hash = $hex; Path = $LiteralPath }
+        } finally {
+            $stream.Dispose()
+            $hasher.Dispose()
+        }
+    }
+}
 
 # (27/11) Hardware we have tested: on it the window marks the suggested options "(recommended for your
 # hardware)" (without picking them). Add a line as players' reports come in: gen as Get-KlbfGpuKind names it.
@@ -91,7 +113,7 @@ function Move-KlbfOldData([string]$To = (Get-KlbfHome), [string[]]$From = (Get-K
         if ($n) { $copied += "$p ($n files)" }
     }
     if (-not $copied) { return '' }
-    "Copied from the older KLBF Lab folder (saves of $($when.ToString('yyyy-MM-dd HH:mm'))): $($copied -join ', '). The older folder is left as it was."
+    "Dados copiados da pasta antiga do Neves Launcher Lite (salvamentos de $($when.ToString('dd/MM/yyyy HH:mm'))): $($copied -join ', '). A pasta antiga foi mantida."
 }
 
 # (27/11) Before a start: the data folder has no saves while an older folder has some. The message to show
@@ -102,7 +124,7 @@ function Test-KlbfLostSaves([string]$Data, [string[]]$From = (Get-KlbfOldHomes))
     foreach ($h in $From) {
         $n = Get-KlbfNewestSave $h
         if ($n) {
-            return "No saves in the KLBF Lab data folder, but an older KLBF Lab folder has saves (newest $($n.ToString('yyyy-MM-dd HH:mm'))). The game was not started, so it does not begin a new game over them. Copy them once with: . .\launcher-menu.ps1; Move-KlbfOldData  (then start again)."
+            return "A pasta de dados do Neves Launcher Lite não contém salvamentos, mas há salvamentos em uma pasta antiga (o mais recente é de $($n.ToString('dd/MM/yyyy HH:mm'))). O jogo não foi iniciado para evitar começar um jogo novo por cima deles. Para copiá-los uma vez, execute: . .\launcher-menu.ps1; Move-KlbfOldData (depois, inicie novamente)."
         }
     }
     ''
@@ -263,7 +285,7 @@ function Install-KlbfComponent([ValidateSet('agility', 'ffx')][string]$Name, [st
 # is never updated).
 # (low-end beta) What the window shows for a VERSION: "low-end beta 1" for v26.11.3-lowend-beta1.
 function Get-KlbfVersionText([string]$Version) {
-    if (-not $Version) { 'dev' } elseif ($Version -match '-lowend-beta(\d+)$') { "low-end beta $($Matches[1])" } else { $Version }
+    if (-not $Version) { 'Versão de desenvolvimento' } elseif ($Version -match '-lowend-beta(\d+)$') { "Versão beta para PCs de entrada $($Matches[1])" } else { $Version }
 }
 
 function Get-KlbfVersion([string]$BuildDir = $PSScriptRoot) {
@@ -304,11 +326,11 @@ function Get-KlbfUpdate([string]$Current, [string]$Url) {
 # (27/11) The bottom-left line: "v26.11.1 - Up to date", "v26.11.1 - Couldn't check for updates", or
 # "v26.11.1 -" followed by the update link (Set-KlbfUpdateLine); the version alone before the answer.
 function Get-KlbfVersionLine([string]$Version, $Check) {
-    $v = if ($Version) { $Version } else { 'dev' }
+    $v = if ($Version) { $Version } else { 'Versão de desenvolvimento' }
     $dot = [char]0xB7
     switch ([string]$Check.state) {
-        'latest' { "$v $dot Up to date" }
-        'unknown' { "$v $dot Couldn't check for updates" }
+        'latest' { "$v $dot Atualizado" }
+        'unknown' { "$v $dot Não foi possível verificar atualizações" }
         'update' { "$v $dot" }
         default { $v }
     }
@@ -409,8 +431,8 @@ function Get-KlbfUpdateTick($c, $Inst, $Timer, $GameOk) {
         $Timer.Stop(); $c.updating = $false
         $r = try { @($Inst.ps.EndInvoke($Inst.job))[0] } catch { @{ ok = $false; message = "Update not installed: $_" } }
         if ($r.ok) { $env:KLBF_UPDATED = $r.message; $c.form.Tag = 'updated'; $c.form.Close(); return }
-        $c.status.Text = $r.message; $c.update.Enabled = $true; $c.play.Enabled = $c.playIsUpdate -or (& $GameOk $c.gamePath)
-        if (-not $c.quiet) { [void][System.Windows.Forms.MessageBox]::Show($r.message, 'Neves Launcher Lite', 'OK', 'Warning') }
+        $c.status.Text = ConvertTo-KlbfPtBr $r.message; $c.update.Enabled = $true; $c.play.Enabled = $c.playIsUpdate -or (& $GameOk $c.gamePath)
+        if (-not $c.quiet) { [void][System.Windows.Forms.MessageBox]::Show((ConvertTo-KlbfPtBr $r.message), 'Neves Launcher Lite', 'OK', 'Warning') }
     }.GetNewClosure()
 }
 
@@ -444,7 +466,7 @@ function New-KlbfShortcut($Spec, [string]$Path = (Join-Path ([Environment]::GetF
 
 # The button and the first-run offer: replaces an existing shortcut only after $Ask says yes. Its path, or ''.
 function Set-KlbfShortcut($Spec, $Ask, [string]$Path = (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Neves Launcher Lite.lnk')) {
-    if ((Test-Path -LiteralPath $Path) -and -not (& $Ask 'Replace the KLBF Lab shortcut on the desktop with one for this build?')) { return '' }
+    if ((Test-Path -LiteralPath $Path) -and -not (& $Ask (ConvertTo-KlbfPtBr 'Replace the KLBF Lab shortcut on the desktop with one for this build?'))) { return '' }
     New-KlbfShortcut $Spec $Path
 }
 
@@ -458,7 +480,7 @@ function Invoke-KlbfShortcutOffer($Spec, $Ask, [string]$Path = (Join-Path ([Envi
     # (27/11) a shortcut already made (by hand or the Quick tab): no question
     if (Test-Path -LiteralPath $Path) { return '' }
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $mark) | Out-Null
-    if (-not (& $Ask 'Create a desktop shortcut for KLBF Lab?')) {
+    if (-not (& $Ask (ConvertTo-KlbfPtBr 'Create a desktop shortcut for KLBF Lab?'))) {
         Set-Content -LiteralPath $mark -Value 'no' -Encoding utf8
         return ''
     }
@@ -564,7 +586,7 @@ function Test-KlbfPrepareSpace([string]$Cache, $FreeGB = $null) {
 # named "cache" (never a drive or a profile folder).
 function Clear-KlbfShaderCache([string]$Cache) {
     $d = Get-KlbfCacheDir $Cache
-    if (-not (Test-Path -LiteralPath $d -PathType Container) -or (Split-Path -Leaf $d) -ne 'cache') { throw 'Not a KLBF Lab cache folder: nothing deleted.' }
+    if (-not (Test-Path -LiteralPath $d -PathType Container) -or (Split-Path -Leaf $d) -ne 'cache') { throw 'A pasta selecionada não é o cache do Neves Launcher Lite; nenhum arquivo foi removido.' }
     $keep = Join-Path $d 'pipelines\known-pipelines.bin'
     foreach ($i in (Get-ChildItem -LiteralPath $d -Force)) {
         if ($i.Name -eq 'pipelines' -and (Test-Path -LiteralPath $keep)) {
@@ -733,7 +755,7 @@ function Get-KlbfHardware {
         if ($p.DriverDesc -and $bytes -and [double]$bytes -gt $vram) { $gpu = [string]$p.DriverDesc; $vram = [double]$bytes }
     }
     if (-not $gpu) {
-        $v = Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Sort-Object AdapterRAM -Descending | Select-Object -First 1
+        $v = try { Get-CimInstance Win32_VideoController -ErrorAction Stop | Sort-Object AdapterRAM -Descending | Select-Object -First 1 } catch { $null }
         if ($v) { $gpu = [string]$v.Name; $vram = [double]$v.AdapterRAM }
     }
     # Installed memory (Windows' total leaves out what is reserved: 31.2 GB on a 32 GB PC)
@@ -743,8 +765,14 @@ function Get-KlbfHardware {
         $kb = [uint64]0
         if ([KlbfMem]::GetPhysicallyInstalledSystemMemory([ref]$kb)) { $ram = [double]$kb * 1KB }
     } catch {}
-    if (-not $ram) { $ram = [double](Get-CimInstance Win32_PhysicalMemory -ErrorAction SilentlyContinue | Measure-Object Capacity -Sum).Sum }
-    if (-not $ram) { $ram = [double](Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).TotalPhysicalMemory }
+    if (-not $ram) {
+        $memory = try { Get-CimInstance Win32_PhysicalMemory -ErrorAction Stop | Measure-Object Capacity -Sum } catch { $null }
+        if ($memory) { $ram = [double]$memory.Sum }
+    }
+    if (-not $ram) {
+        $computer = try { Get-CimInstance Win32_ComputerSystem -ErrorAction Stop } catch { $null }
+        if ($computer) { $ram = [double]$computer.TotalPhysicalMemory }
+    }
     @{ gpu = $gpu; vramGB = [math]::Round($vram / 1GB); ramGB = [math]::Round($ram / 1GB); screen = Get-KlbfScreenSize }
 }
 
@@ -838,9 +866,9 @@ $script:KlbfTheme = @{ back = 0x10191F; field = 0x18272F; line = 0x285263; viole
 # Portuguese (Brazil) text used by the settings window and its dialogs. Internal
 # identifiers, paths and environment variables deliberately remain unchanged.
 $script:KlbfPtBr = [ordered]@{
-    'KLBF Lab Settings' = 'Configurações do KLBF Lab'
+    'KLBF Lab Settings' = 'Configurações do Neves Launcher Lite'
     'How do you want to play?' = 'Como você quer jogar?'
-    'Play' = 'Jogar'; 'Saves' = 'Saves'; 'Quick' = 'Resumo'; 'Controls' = 'Controles'; 'Experimental' = 'Experimental'
+    'Play' = 'Jogar'; 'Saves' = 'Salvamentos'; 'Quick' = 'Visão rápida'; 'Controls' = 'Controles'; 'Experimental' = 'Experimental'
     'Game folder' = 'Pasta do jogo'; 'Show' = 'Mostrar'; 'Browse' = 'Procurar'
     'Your PC' = 'Seu PC'; 'Try suggested settings for my PC' = 'Usar recomendação do meu PC'
     'Graphics card' = 'Placa de vídeo'; 'Video memory' = 'Memória de vídeo'; 'Memory' = 'Memória'
@@ -850,23 +878,37 @@ $script:KlbfPtBr = [ordered]@{
     'experimental (a fix for the card stopping is in progress)' = 'experimental (há uma correção em andamento para travamentos da placa)'
     '16 GB recommended' = '16 GB recomendados'; 'under 12 GB: Profile S recommended' = 'menos de 12 GB: Perfil S recomendado'
     '32 GB recommended' = '32 GB recomendados'; 'may run out of memory (the game uses about 21 GB)' = 'pode faltar memória (o jogo usa cerca de 21 GB)'
-    'Needs about ' = 'Necessário cerca de '; ' GB (cache, logs, backups); ' = ' GB (cache, logs e backups); '; ' free on that drive' = ' livres nessa unidade'
-    'Profile' = 'Perfil'; 'Profile X' = 'Perfil X'; 'Profile S' = 'Perfil S'; 'Upscaler' = 'Upscaler'; 'Built-in (console) upscaler' = 'Upscaler integrado (console)'
+    'Needs about ' = 'Espaço necessário: cerca de '; ' GB (cache, logs, backups); ' = ' GB (cache, logs e cópias de segurança); '; ' free on that drive' = ' livres nessa unidade'
+    'Profile' = 'Perfil'; 'Profile X' = 'Perfil X'; 'Profile S' = 'Perfil S'; 'Upscaler' = 'Escalonamento de imagem'; 'Built-in (console) upscaler' = 'Escalonamento integrado do jogo'
     'Preset' = 'Predefinição'; 'Quality' = 'Qualidade'; 'Balanced' = 'Equilibrado'; 'Performance' = 'Desempenho'; 'Ultra Performance' = 'Desempenho ultra'
     'recommended for your hardware' = 'recomendado para seu hardware'
     'Output resolution, display, mode' = 'Resolução, monitor e modo de exibição'
-    'Screen' = 'Tela'; ' (main)' = ' (principal)'
+    'Screen' = 'Monitor'; ' (main)' = ' (principal)'
     'Window' = 'Janela'; 'Borderless fullscreen' = 'Tela cheia sem bordas'; 'Options' = 'Opções'
     'Frame generation (FG x2)' = 'Geração de quadros (FG x2)'
-    'Advanced: memory hooks and texture trim (faster, uses less RAM)' = 'Avançado: ajustes de memória e texturas (mais rápido, usa menos RAM)'
+    'Advanced: memory hooks and texture trim (faster, uses less RAM)' = 'Avançado: recursos de memória e descarte de texturas (mais rápido e com menor uso de RAM)'
     'Saved profiles' = 'Perfis salvos'; 'Load' = 'Carregar'; 'Save' = 'Salvar'; 'Save as' = 'Salvar como'; 'Delete' = 'Excluir'
     'Experimental (untested, all off by default)' = 'Experimental (não testado; tudo desativado por padrão)'
-    'Turn on one at a time and compare with all off: same save, same route, same length.' = 'Ative uma opção por vez e compare com tudo desligado: mesmo save, percurso e duração.'
+    'Turn on one at a time and compare with all off: same save, same route, same length.' = 'Ative uma opção por vez e compare com todas desligadas, usando o mesmo salvamento, percurso e duração.'
     'Slot' = 'Vaga'; 'Name in the game' = 'Nome no jogo'; 'Date' = 'Data'; 'Size' = 'Tamanho'
-    'Numbered as the game''s Load menu lists them: the autosave first, then the newest first. All saves are backed up before every launch and every bench (the last 10 are kept).' = 'Na ordem do menu Carregar do jogo: primeiro o salvamento automático, depois os mais recentes. Todos os saves são copiados antes de cada inicialização e benchmark (mantemos os 10 últimos).'
-    'Back up all' = 'Fazer cópia de todos'; 'Restore a backup' = 'Restaurar cópia'; 'Show names' = 'Mostrar nomes'
-    'Copy a save over another (all saves are backed up first)' = 'Copiar um save sobre outro (todos serão copiados antes)'
-    'over' = 'para'; 'Copy' = 'Copiar'; 'Last benchmark' = 'Último benchmark'; 'Copy image' = 'Copiar imagem'; 'Copy text' = 'Copiar texto'
+    'Numbered as the game''s Load menu lists them: the autosave first, then the newest first. All saves are backed up before every launch and every bench (the last 10 are kept).' = 'Os salvamentos seguem a ordem do menu Carregar do jogo: primeiro o automático, depois os mais recentes. Uma cópia de segurança é feita antes de cada inicialização e teste de desempenho; as 10 mais recentes são mantidas.'
+    'Back up all' = 'Fazer cópia de segurança'; 'Restore a backup' = 'Restaurar cópia'; 'Show names' = 'Mostrar nomes'
+    'Launch with a save ZIP' = 'Iniciar com ZIP de salvamento'; 'Choose ZIP and play' = 'Escolher ZIP e jogar'
+    'Select a save ZIP' = 'Selecionar ZIP do salvamento'; 'Save ZIPs (*.zip)|*.zip' = 'ZIPs de salvamento (*.zip)|*.zip'
+    'Choose a ZIP containing this game''s saves.' = 'Escolha um ZIP que contenha os salvamentos deste jogo.'
+    'The game must be closed before loading a save ZIP.' = 'Feche o jogo antes de carregar um ZIP de salvamento.'
+    'This ZIP does not contain a recognized save package for this game.' = 'Este ZIP não contém um pacote de salvamento reconhecido para este jogo.'
+    'This ZIP is a launcher backup. Choose it with Restore a backup instead.' = 'Este ZIP é uma cópia de segurança do launcher. Selecione-o em Restaurar cópia.'
+    'The save package belongs to a different game.' = 'Este pacote de salvamento pertence a outro jogo.'
+    'No complete game saves were found in this ZIP.' = 'Nenhum salvamento completo foi encontrado neste ZIP.'
+    'The save ZIP is too large to load safely.' = 'O ZIP de salvamento é grande demais para carregar com segurança.'
+    'The ZIP contains an unsafe or duplicate file path.' = 'O ZIP contém um caminho de arquivo inválido ou duplicado.'
+    'Current saves were backed up. Starting the game with the selected save ZIP.' = 'ZIP carregado. Os salvamentos anteriores foram copiados. Clique em Jogar quando estiver pronto.'
+    'Could not load the save ZIP:' = 'Não foi possível carregar o ZIP de salvamento:'
+    'Could not restore this backup:' = 'Não foi possível restaurar esta cópia de segurança:'
+    'This ZIP is not a launcher save backup. Use Choose ZIP and play to load game saves.' = 'Este ZIP não é uma cópia de segurança do launcher. Use Escolher ZIP e jogar para carregar salvamentos.'
+    'Copy a save over another (all saves are backed up first)' = 'Copiar um salvamento sobre outro (todos serão copiados antes)'
+    'over' = 'para'; 'Copy' = 'Copiar'; 'Last benchmark' = 'Último teste de desempenho'; 'Copy image' = 'Copiar imagem'; 'Copy text' = 'Copiar texto'
     'Shortcuts' = 'Atalhos'; 'Restart (F11)' = 'Reiniciar (F11)'; 'Settings (F10)' = 'Configurações (F10)'
     'Create desktop shortcut' = 'Criar atalho na área de trabalho'; 'Screenshots (F8)' = 'Capturas de tela (F8)'
     'Folder:' = 'Pasta:'; 'Change' = 'Alterar'; 'Open folder' = 'Abrir pasta'
@@ -874,12 +916,12 @@ $script:KlbfPtBr = [ordered]@{
     'Mouse sensitivity:' = 'Sensibilidade do mouse:'; 'Invert mouse up and down' = 'Inverter movimento vertical do mouse'
     'Click in the game to use the mouse as the camera; F9 lets it go (so does leaving the window).' = 'Clique no jogo para controlar a câmera com o mouse; F9 libera o cursor (sair da janela também).'
     'Keys' = 'Teclas'; 'Key or mouse' = 'Tecla ou mouse'; 'Controller' = 'Controle'; 'Open controls.json' = 'Abrir controls.json'; 'Reset keys to defaults' = 'Restaurar teclas padrão'
-    'Clear shader cache' = 'Limpar cache de shaders'; 'Prepare shaders' = 'Preparar shaders'; 'Run benchmark' = 'Executar benchmark'; 'Report a bug' = 'Relatar problema'
-    'No benchmark yet: Run benchmark makes one.' = 'Ainda sem benchmark. Use Executar benchmark para criar um.'
+    'Clear shader cache' = 'Limpar cache de shaders'; 'Prepare shaders' = 'Preparar shaders'; 'Run benchmark' = 'Teste de desempenho'; 'Report a bug' = 'Relatar problema'
+    'No benchmark yet: Run benchmark makes one.' = 'Ainda não há teste de desempenho. Use “Teste de desempenho” para criar um.'
     'The newest card from the bench-results folder.' = 'O resultado mais recente da pasta de benchmarks.'
-    'Prepare now' = 'Preparar agora'; 'Later' = 'Mais tarde'; 'Cancel' = 'Cancelar'; 'Start bench' = 'Iniciar benchmark'
-    'Save the bench loads:' = 'Carregamentos do benchmark:'; 'Where were you? (optional, e.g. city driving):' = 'Onde você estava? (opcional, ex.: dirigindo na cidade):'
-    'Your GitHub login (on the card; empty: anonymous):' = 'Seu usuário do GitHub (aparece no resultado; vazio: anônimo):'
+    'Prepare now' = 'Preparar agora'; 'Later' = 'Mais tarde'; 'Cancel' = 'Cancelar'; 'Start bench' = 'Iniciar teste'
+    'Save the bench loads:' = 'Salvamento usado no teste de desempenho:'; 'Where were you? (optional, e.g. city driving):' = 'Local da sessão (opcional, ex.: dirigindo pela cidade):'
+    'Your GitHub login (on the card; empty: anonymous):' = 'Seu nome de usuário do GitHub (aparece no resultado; em branco: anônimo):'
     'The keys appear here after the first start of the game (it makes controls.json with the defaults: W A S D move, mouse camera, left click fire, right click aim).' = 'As teclas aparecerão aqui após iniciar o jogo pela primeira vez (controls.json será criado com os padrões: W A S D movimentam, mouse controla a câmera, botão esquerdo atira e direito mira).'
     'Letters are key positions on a QWERTY keyboard (W A S D is Z Q S D on AZERTY). To change a key, edit controls.json (its first line lists every name), then start the game.' = 'As letras indicam posições de um teclado QWERTY (W A S D corresponde a Z Q S D no AZERTY). Para alterar uma tecla, edite controls.json (a primeira linha lista todos os nomes) e inicie o jogo.'
     'Update' = 'Atualizar'
@@ -892,10 +934,10 @@ $script:KlbfPtBr = [ordered]@{
     'Play with the settings this window opened with.' = 'Jogar usando os ajustes escolhidos nesta janela.'
     'About 7.2 GB once done. It grows again only after a change of ray tracing or probe rays; none of the choices here change the shaders.' = 'Ocupa cerca de 7,2 GB após concluir. Só cresce novamente se mudar o ray tracing ou os raios de sondagem; os ajustes desta tela não alteram os shaders.'
     'System info copied: paste it in the issue and attach the log.' = 'Informações do sistema copiadas. Cole-as no relato e anexe o log.'
-    'No saves yet.' = 'Ainda não há saves.'
-    'Restored. The saves before it are backed up too.' = 'Restaurado. Os saves anteriores também foram copiados.'
-    'Pick two different saves.' = 'Escolha dois saves diferentes.'
-    'Copied. The saves before it are backed up.' = 'Copiado. Os saves anteriores também foram copiados.'
+    'No saves yet.' = 'Ainda não há salvamentos.'
+    'Restored. The saves before it are backed up too.' = 'Salvamento restaurado. Os arquivos anteriores também foram copiados.'
+    'Pick two different saves.' = 'Escolha dois salvamentos diferentes.'
+    'Copied. The saves before it are backed up.' = 'Salvamento copiado. Os arquivos anteriores também foram copiados.'
     'Card copied: paste it anywhere.' = 'Resultado copiado como imagem.'
     'Could not copy the image.' = 'Não foi possível copiar a imagem.'
     'No result file beside this card.' = 'Não há arquivo de resultado junto desta imagem.'
@@ -911,13 +953,13 @@ $script:KlbfPtBr = [ordered]@{
     'Choose the folder where your copy of the game is installed (Browse...)' = 'Escolha a pasta onde sua cópia do jogo está instalada (Procurar...)'
     'Downloading' = 'Baixando'
     'Preparing the game (once per build; Play starts when it is done)...' = 'Preparando o jogo (uma vez por versão; ele iniciará ao concluir)...'
-    'AMD FSR unavailable (offline or check failed): the built-in upscaler is used.' = 'AMD FSR indisponível (sem conexão ou falha na verificação): será usado o upscaler integrado.'
+    'AMD FSR unavailable (offline or check failed): the built-in upscaler is used.' = 'AMD FSR indisponível (sem conexão ou falha na verificação): será usado o escalonador de imagem integrado.'
     'Update · What''s new' = 'Atualizar · Novidades'
     'F7    Frame generation paused / on again (in the game, while it is on)' = 'F7    Pausar/retomar geração de quadros (durante o jogo, quando ativada)'
     'F8    Screenshot (in the game): the game image, with a small KLBF Lab mark' = 'F8    Captura de tela durante o jogo, com a marca do KLBF Lab'
     'F10  Settings: closes the game and opens this window; Play starts it again' = 'F10  Configurações: fecha o jogo e abre esta janela; Jogar inicia novamente'
     'F11  Restart: closes the game and starts it again with the same settings' = 'F11  Reiniciar: fecha o jogo e inicia novamente com os mesmos ajustes'
-    'F10  during a benchmark: stops it (F7, F8 and F11 do nothing during a run)' = 'F10  durante o benchmark: interrompe a execução (F7, F8 e F11 ficam inativos)'
+    'F10  during a benchmark: stops it (F7, F8 and F11 do nothing during a run)' = 'F10  durante o teste de desempenho: interrompe a execução (F7, F8 e F11 ficam inativos)'
     'Alt+Enter  borderless fullscreen on and off (in the game)' = 'Alt+Enter  alterna a tela cheia sem bordas durante o jogo'
     'F9    lets the mouse go; a click in the game takes it again for the camera' = 'F9    libera o mouse; clique no jogo para voltar a controlar a câmera'
     'Shift  held while starting: opens these settings first' = 'Shift  mantenha pressionado ao iniciar para abrir estas configurações'
@@ -926,26 +968,27 @@ $script:KlbfPtBr = [ordered]@{
     '3840x2160 recommended: the game''s HUD is only the right size at 4K; scaled down to your ' = '3840x2160 recomendado: a interface do jogo tem o tamanho correto em 4K; reduzida para a tela de '
     '3840x2160 recommended: the size the game''s HUD is made for.' = '3840x2160 recomendado: resolução para a qual a interface do jogo foi projetada.'
     'Frame generation is fed by the AMD FSR upscale: pick AMD FSR to use it.' = 'A geração de quadros depende do upscaling AMD FSR. Selecione AMD FSR para usá-la.'
-    'Profile S: the game sets its own upscaler, render size and output.' = 'Perfil S: o jogo define o upscaler e as resoluções de renderização e saída.'
+    'Profile S: the game sets its own upscaler, render size and output.' = 'Perfil S: o jogo define o próprio escalonador de imagem e as resoluções de renderização e saída.'
     'The presets are AMD FSR''s: pick AMD FSR to choose one.' = 'As predefinições pertencem ao AMD FSR. Selecione AMD FSR para escolher uma.'
     'Set by the game in Profile S.' = 'Definido pelo jogo no Perfil S.'
     'Downloading AMD FSR (official, from AMD''s GitHub)' = 'Baixando AMD FSR (oficial, do GitHub da AMD)'
     'Downloading DirectX 12 (official, from Microsoft)' = 'Baixando DirectX 12 (oficial, da Microsoft)'
-    'Backed up (KLBF-Lab save-backups folder).' = 'Cópia de segurança criada (pasta de backups do KLBF Lab).'
-    'No saves folder yet: it appears after the first save in the game.' = 'Ainda não há pasta de saves; ela será criada após salvar pela primeira vez no jogo.'
+    'Backed up (KLBF-Lab save-backups folder).' = 'Cópia de segurança criada na pasta de salvamentos do Neves Launcher Lite.'
+    'No saves folder yet: it appears after the first save in the game.' = 'A pasta de salvamentos será criada depois que você salvar o jogo pela primeira vez.'
     'Hide names' = 'Ocultar nomes'
     'Shaders: not prepared yet (Play offers it).' = 'Shaders ainda não preparados (a opção aparece ao iniciar).'
     'What''s new' = 'Novidades'
-    'KLBF Lab Bench BM-v1: 5 minutes wherever you like, measured by the build itself.' = 'Benchmark KLBF Lab BM-v1: 5 minutos em qualquer lugar do jogo, medidos pelo próprio programa.'
-    'Once, before the first bench:' = 'Antes do primeiro benchmark:'
-    '1. Play about 10 minutes with this build, so its shaders and effects are prepared (the bench does not start before).' = '1. Jogue por cerca de 10 minutos nesta versão para preparar os shaders e efeitos (o benchmark só começa depois disso).'
-    '2. Pick below the save the bench loads (any save, any place). Optional: say where you are, it goes on the card.' = '2. Escolha abaixo o save que o benchmark deve carregar (qualquer save ou local). Opcional: indique onde está para incluir no resultado.'
-    'Each bench:' = 'Em cada benchmark:'
-    '3. Close other heavy programs. Press Start bench, then touch nothing: after 5 seconds in the world the controller and keyboard are ignored until 5:00.' = '3. Feche outros programas pesados. Pressione Iniciar benchmark e não toque em nada: após 5 segundos no jogo, controle e teclado serão ignorados até 5:00.'
+    'KLBF Lab Bench BM-v1: 5 minutes wherever you like, measured by the build itself.' = 'Teste de desempenho Neves Launcher Lite BM-v1: 5 minutos em qualquer local do jogo, medidos pelo próprio programa.'
+    'Once, before the first bench:' = 'Antes do primeiro teste:'
+    '1. Play about 10 minutes with this build, so its shaders and effects are prepared (the bench does not start before).' = '1. Jogue por cerca de 10 minutos nesta versão para preparar os shaders e efeitos. O teste só começará depois disso.'
+    '2. Pick below the save the bench loads (any save, any place). Optional: say where you are, it goes on the card.' = '2. Escolha abaixo qual salvamento será carregado (qualquer salvamento e local). Se quiser, informe onde está para incluir no resultado.'
+    'Each bench:' = 'Em cada teste:'
+    '3. Close other heavy programs. Press Start bench, then touch nothing: after 5 seconds in the world the controller and keyboard are ignored until 5:00.' = '3. Feche os programas pesados. Pressione Iniciar teste e não use o computador. Após 5 segundos no jogo, controle e teclado serão ignorados até o cronômetro chegar a 5:00.'
     '   F10 stops the run early (the card then says PARTIAL).' = '   F10 encerra a execução antes do tempo (o resultado será marcado como PARCIAL).'
     '4. The result card covers the screen at the end; a button closes it and the game.' = '4. Ao final, o resultado ocupa a tela; pressione o botão indicado para fechar o resultado e o jogo.'
     'Results: the bench-results folder beside victory.exe (card PNG, JSON, text).' = 'Resultados: pasta bench-results ao lado de victory.exe (imagem PNG, JSON e texto).'
-    'All your saves are backed up before the run (Saves tab).' = 'Todos os saves são copiados antes da execução (aba Saves).'
+    'All your saves are backed up before the run (Saves tab).' = 'Todos os salvamentos são copiados antes da execução (aba Salvamentos).'
+    'Post them: ' = 'Compartilhe os resultados: '
     'Heap skip (KLBF_HEAP_SKIP)' = 'Ignorar slots (KLBF_HEAP_SKIP)'
     'Verify mode (slower, for testing)' = 'Modo de verificação (mais lento; para testes)'
     'ReBAR upload (KLBF_REBAR_UPLOAD), needs Resizable BAR / SAM' = 'Upload via ReBAR (KLBF_REBAR_UPLOAD); requer Resizable BAR / SAM'
@@ -961,15 +1004,15 @@ $script:KlbfPtBr = [ordered]@{
     'Stops texture uploads at 65% of the card budget instead of 90%, for 8 GB cards.' = 'Limita uploads de textura a 65% da memória da placa, em vez de 90%; para placas de 8 GB.'
     'Frees idle command memory when free commit is under 2.5 GB or shared GPU memory is at 88%.' = 'Libera memória de comandos ociosa quando houver menos de 2,5 GB livres ou a memória compartilhada da GPU chegar a 88%.'
     'The folder of your copy of the game (the one with game_scarlett_master.exe)' = 'A pasta da sua cópia do jogo (a que contém game_scarlett_master.exe)'
-    'Replace all your saves with this backup?' = 'Substituir todos os seus saves por esta cópia?'
-    'Your current saves are backed up first.' = 'Primeiro será feita uma cópia dos saves atuais.'
-    'All saves are backed up first.' = 'Primeiro será feita uma cópia de segurança de todos os saves.'
+    'Replace all your saves with this backup?' = 'Substituir todos os seus salvamentos por esta cópia de segurança?'
+    'Your current saves are backed up first.' = 'Primeiro será feita uma cópia de segurança dos salvamentos atuais.'
+    'All saves are backed up first.' = 'Primeiro será feita uma cópia de segurança de todos os salvamentos.'
     'The folder for screenshots (F8 in the game)' = 'Pasta das capturas de tela (F8 durante o jogo)'
-    'Save backups (*.zip)' = 'Cópias de segurança dos saves (*.zip)'
+    'Save backups (*.zip)' = 'Cópias de segurança dos salvamentos (*.zip)'
     'Replace the KLBF Lab shortcut on the desktop with one for this build?' = 'Substituir o atalho do KLBF Lab na área de trabalho pelo desta versão?'
     'Create a desktop shortcut for KLBF Lab?' = 'Criar um atalho do KLBF Lab na área de trabalho?'
     'Update KLBF Lab to ' = 'Atualizar o KLBF Lab para '
-    'The zip is downloaded from GitHub and checked; your saves and settings are not touched. This window then opens again.' = 'O arquivo zip será baixado do GitHub e verificado; seus saves e ajustes serão preservados. Esta janela será aberta novamente.'
+    'The zip is downloaded from GitHub and checked; your saves and settings are not touched. This window then opens again.' = 'O arquivo ZIP será baixado do GitHub e verificado; seus salvamentos e ajustes serão preservados. Esta janela será aberta novamente.'
     'Translating shaders' = 'Traduzindo shaders'
     'Preparing pipelines' = 'Preparando pipelines'
     'You changed how the game is rendered.' = 'Você alterou a forma como o jogo é renderizado.'
@@ -978,11 +1021,28 @@ $script:KlbfPtBr = [ordered]@{
     'Shaders: ready for this build.' = 'Shaders prontos para esta versão.'
     'Shaders: not prepared yet (Play prepares them first).' = 'Shaders ainda não preparados (serão preparados antes de iniciar).'
     'Update installed:' = 'Atualização instalada:'
+    'Recommended for your hardware: ' = 'Recomendado para o seu hardware: '
+    'You changed how the game is rendered: shaders must be prepared again. This takes a few minutes.' = 'Você mudou a forma como o jogo é renderizado; os shaders precisam ser preparados novamente. Isso pode levar alguns minutos.'
+    'This build of KLBF Lab has not prepared its shaders yet. This takes a few minutes.' = 'Esta versão do Neves Launcher Lite ainda não preparou os shaders do jogo. Isso pode levar alguns minutos.'
+    'Windowed' = 'Em janela'
+    'needs AMD FSR' = 'requer AMD FSR'
+    'set by the game in Profile S' = 'definido pelo jogo no Perfil S'
+    ' (hidden)' = ' (oculto)'
+    'Frame generation (FG x2) - ' = 'Geração de quadros (FG x2) — '
+    'Name of this profile:' = 'Nome deste perfil:'
+    'Replace ' = 'Substituir '
+    ' with the current settings?' = ' pelos ajustes atuais?'
+    'Couldn''t copy' = 'Não foi possível copiar'
+    'Desktop shortcut not created:' = 'Atalho da área de trabalho não criado:'
+    'Update not installed: ' = 'A atualização não foi instalada: '
+    'Updated to ' = 'Atualizado para '
+    ' shaders will be prepared again' = '; os shaders serão preparados novamente'
+    'DirectX 12 download failed (offline?): Play tries again.' = 'Falha ao baixar o DirectX 12 (sem conexão?): tente iniciar o jogo novamente.'
 }
 
 function ConvertTo-KlbfPtBr([string]$Text) {
     if (-not $Text) { return $Text }
-    foreach ($key in ($script:KlbfPtBr.Keys | Sort-Object { $_.Length } -Descending)) { $Text = $Text.Replace($key, $script:KlbfPtBr[$key]) }
+    foreach ($entry in ($script:KlbfPtBr.GetEnumerator() | Sort-Object { $_.Key.Length } -Descending)) { $Text = $Text.Replace([string]$entry.Key, [string]$entry.Value) }
     $Text = $Text.Replace('KLBF Lab', 'Neves Launcher Lite')
     $Text = $Text.Replace('KLBF-Lab', 'Neves-Launcher-Lite')
     $Text
@@ -1081,7 +1141,7 @@ function Set-KlbfButton($Button, [bool]$Main = $false) {
     $Button.UseVisualStyleBackColor = $false
 }
 
-$script:KlbfRepo = 'https://github.com/PastiiJay/klbf-lab'
+$script:KlbfRepo = 'https://github.com/euvictormonte/neveslauncherlite'
 
 # ---- Saves: the title's containers in <data>\<title id>\saves\<provider>\<user>\<name>~<hash>\v<N>\ ----
 # (victory-hle xgamesave.rs). A version holds `manifest` (u32-prefixed strings: name, display name, blob
@@ -1143,7 +1203,7 @@ function Get-KlbfSaves([string]$SavesRoot) {
 function Backup-KlbfSaves([string]$SavesRoot, [string]$Dir = (Get-KlbfBackupDir), [int]$Keep = 10) {
     if (-not $SavesRoot -or -not (Test-Path -LiteralPath $SavesRoot)) {
         # (27/11) Said, never silent: an empty folder here hid the saves being in another folder
-        Write-Warning "No saves to back up$(if ($SavesRoot) { " in $SavesRoot" } else { ' (no saves folder yet)' })."
+        Write-Warning "Não há salvamentos para copiar$(if ($SavesRoot) { " em $SavesRoot" } else { ' (a pasta de salvamentos ainda não foi criada)' })."
         return $null
     }
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
@@ -1163,12 +1223,33 @@ function Backup-KlbfSaves([string]$SavesRoot, [string]$Dir = (Get-KlbfBackupDir)
     $zip
 }
 
-# Puts a backup back: the current saves are backed up first, then replaced by the zip's.
+# Launcher backup ZIPs have provider/user/container/version files at their root, including a SARC data/header pair.
+function Test-KlbfSaveBackupZip([string]$Zip) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [IO.Compression.ZipFile]::OpenRead($Zip)
+    try {
+        $groups = @{}
+        foreach ($entry in $archive.Entries) {
+            $path = $entry.FullName.Replace('\', '/')
+            $parts = $path -split '/'
+            if ($parts.Count -ne 5 -or $parts[2] -notmatch '^SARC.*~[0-9a-f]{16}$' -or $parts[3] -notmatch '^v\d+$') { continue }
+            if ($parts[4] -notin '0', '1', 'manifest') { continue }
+            $key = $parts[0..3] -join '/'
+            if (-not $groups.ContainsKey($key)) { $groups[$key] = @{} }
+            $groups[$key][$parts[4]] = $true
+        }
+        foreach ($files in $groups.Values) { if ($files['0'] -and $files['1'] -and $files['manifest']) { return $true } }
+        $false
+    } finally { $archive.Dispose() }
+}
+
+# Puts a launcher backup back: validate first, back up current saves, then replace them with the ZIP's.
 function Restore-KlbfSaves([string]$Zip, [string]$SavesRoot, [string]$Dir = (Get-KlbfBackupDir)) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
+    if (-not (Test-KlbfSaveBackupZip $Zip)) { throw (ConvertTo-KlbfPtBr 'This ZIP is not a launcher save backup. Use Choose ZIP and play to load game saves.') }
     $before = Backup-KlbfSaves $SavesRoot $Dir
     if (Test-Path -LiteralPath $SavesRoot) {
-        if (-not $before) { throw 'No backup of the current saves: nothing restored.' }
+        if (-not $before) { throw 'Não há cópia de segurança dos salvamentos atuais; nada foi restaurado.' }
         Remove-Item -LiteralPath $SavesRoot -Recurse -Force
     }
     [IO.Compression.ZipFile]::ExtractToDirectory($Zip, $SavesRoot)
@@ -1178,9 +1259,9 @@ function Restore-KlbfSaves([string]$Zip, [string]$SavesRoot, [string]$Dir = (Get
 # Slot $From's save into slot $To (both existing saves): every save backed up first, then a new version of
 # $To with $From's files and $To's own names, committed as the game commits one (v<N>.new renamed to v<N>).
 function Copy-KlbfSave($From, $To, [string]$SavesRoot, [string]$Dir = (Get-KlbfBackupDir)) {
-    if (-not $From -or -not $To -or $From.dir -eq $To.dir) { throw 'Pick two different slots.' }
+    if (-not $From -or -not $To -or $From.dir -eq $To.dir) { throw 'Escolha duas vagas diferentes.' }
     $backup = Backup-KlbfSaves $SavesRoot $Dir
-    if (-not $backup) { throw 'No backup: nothing copied.' }
+    if (-not $backup) { throw 'Não foi possível criar uma cópia de segurança; nada foi copiado.' }
     $n = 1 + (Get-ChildItem -LiteralPath $To.dir -Directory | Where-Object Name -match '^v(\d+)$' | ForEach-Object { [int]$_.Name.Substring(1) } | Measure-Object -Maximum).Maximum
     $new = Join-Path $To.dir "v$n.new"
     New-Item -ItemType Directory -Force -Path $new | Out-Null
@@ -1188,6 +1269,109 @@ function Copy-KlbfSave($From, $To, [string]$SavesRoot, [string]$Dir = (Get-KlbfB
     Write-KlbfManifest (Join-Path $new 'manifest') (@($To.name, $To.display) + $From.blobs)
     Rename-Item -LiteralPath $new -NewName "v$n"
     $backup
+}
+
+# Loads a portable save ZIP containing victory/data/<title id>/saves/ anywhere below its root.
+# The game's save tree is staged, validated, and swapped in only after current saves are backed up.
+function Import-KlbfSaveZip([string]$Zip, [string]$Data, [string]$SavesRoot, [string]$Dir = (Get-KlbfBackupDir)) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    if (-not $Data) { $Data = Join-Path (Get-KlbfHome) 'data' }
+    if (Test-KlbfSaveBackupZip $Zip) {
+        throw (ConvertTo-KlbfPtBr 'This ZIP is a launcher backup. Choose it with Restore a backup instead.')
+    }
+    $archive = [IO.Compression.ZipFile]::OpenRead($Zip)
+    $stage = ''
+    try {
+        $saveEntries = New-Object System.Collections.Generic.List[object]
+        $titleIds = @{}
+        $total = [long]0
+        $seen = @{}
+        foreach ($entry in $archive.Entries) {
+            $path = $entry.FullName.Replace('\', '/')
+            $m = [regex]::Match($path, '^(?:[^/]+/)*victory/data/([^/]+)/saves/(.+)$')
+            if (-not $m.Success) { continue }
+            $titleId = $m.Groups[1].Value
+            $relative = $m.Groups[2].Value
+            $titleIds[$titleId] = $true
+            if ($entry.FullName.EndsWith('/')) { continue }
+            if ($relative -match '(^|/)\.{1,2}(/|$)' -or $relative.Contains(':') -or $relative.StartsWith('/')) {
+                throw (ConvertTo-KlbfPtBr 'The ZIP contains an unsafe or duplicate file path.')
+            }
+            $parts = @($relative -split '/')
+            if ($parts.Count -lt 5 -or $parts[3] -notmatch '^v\d+$') { continue }
+            $key = "$titleId/$relative"
+            if ($seen.ContainsKey($key)) { throw (ConvertTo-KlbfPtBr 'The ZIP contains an unsafe or duplicate file path.') }
+            $seen[$key] = $true
+            $total += $entry.Length
+            if ($total -gt 256MB) { throw (ConvertTo-KlbfPtBr 'The save ZIP is too large to load safely.') }
+            $saveEntries.Add([pscustomobject]@{ entry = $entry; titleId = $titleId; relative = $relative; parts = $parts })
+        }
+        if (-not $saveEntries.Count) { throw (ConvertTo-KlbfPtBr 'This ZIP does not contain a recognized save package for this game.') }
+        if ($SavesRoot) {
+            $currentId = Split-Path -Leaf (Split-Path -Parent $SavesRoot)
+            if (-not $titleIds.ContainsKey($currentId)) { throw (ConvertTo-KlbfPtBr 'The save package belongs to a different game.') }
+            $titleId = $currentId
+        } else {
+            if ($titleIds.Count -ne 1) { throw (ConvertTo-KlbfPtBr 'This ZIP does not contain a recognized save package for this game.') }
+            $titleId = @($titleIds.Keys)[0]
+            $SavesRoot = Join-Path (Join-Path $Data $titleId) 'saves'
+        }
+        $saveEntries = @($saveEntries | Where-Object titleId -eq $titleId)
+        if (-not $saveEntries.Count) { throw (ConvertTo-KlbfPtBr 'The save package belongs to a different game.') }
+        $sarc = @($saveEntries | Where-Object { $_.parts[2] -match '^SARC.*~[0-9a-f]{16}$' })
+        $validContainers = @($sarc | Group-Object { ($_.parts[0..3] -join '/') } | Where-Object {
+            $files = @($_.Group | ForEach-Object { $_.parts[4] } | Sort-Object -Unique)
+            '0' -in $files -and '1' -in $files -and 'manifest' -in $files
+        })
+        if (-not $validContainers.Count) { throw (ConvertTo-KlbfPtBr 'No complete game saves were found in this ZIP.') }
+
+        $titleRoot = Split-Path -Parent $SavesRoot
+        New-Item -ItemType Directory -Force -Path $titleRoot | Out-Null
+        $stage = Join-Path $titleRoot ('.saves-importing-' + [Guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $stage | Out-Null
+        $stageRoot = [IO.Path]::GetFullPath($stage).TrimEnd('\') + '\'
+        foreach ($item in $saveEntries) {
+            $dest = Join-Path $stage ($item.relative.Replace('/', '\'))
+            $full = [IO.Path]::GetFullPath($dest)
+            if (-not $full.StartsWith($stageRoot, [StringComparison]::OrdinalIgnoreCase)) {
+                throw (ConvertTo-KlbfPtBr 'The ZIP contains an unsafe or duplicate file path.')
+            }
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $full) | Out-Null
+            $input = $item.entry.Open()
+            $output = New-Object IO.FileStream($full, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+            try { $input.CopyTo($output) } finally { $output.Dispose(); $input.Dispose() }
+        }
+        $loaded = @(Get-KlbfSaves $stage)
+        if (-not $loaded) { throw (ConvertTo-KlbfPtBr 'No complete game saves were found in this ZIP.') }
+    } catch {
+        if ($stage -and (Test-Path -LiteralPath $stage)) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }
+        throw
+    } finally { $archive.Dispose() }
+
+    $backup = $null
+    if (Test-Path -LiteralPath $SavesRoot) {
+        $backup = Backup-KlbfSaves $SavesRoot $Dir
+        if (-not $backup) {
+            Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
+            throw 'Não foi possível criar uma cópia de segurança; nada foi alterado.'
+        }
+    }
+    $previous = Join-Path $titleRoot ('.saves-before-import-' + [Guid]::NewGuid().ToString('N'))
+    $movedOld = $false
+    try {
+        if (Test-Path -LiteralPath $SavesRoot) { Move-Item -LiteralPath $SavesRoot -Destination $previous; $movedOld = $true }
+        Move-Item -LiteralPath $stage -Destination $SavesRoot
+    } catch {
+        if ($movedOld -and (Test-Path -LiteralPath $previous) -and -not (Test-Path -LiteralPath $SavesRoot)) {
+            Move-Item -LiteralPath $previous -Destination $SavesRoot -ErrorAction SilentlyContinue
+        }
+        if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }
+        throw
+    }
+    if ($movedOld -and $backup -and (Test-Path -LiteralPath $previous)) {
+        Remove-Item -LiteralPath $previous -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    @{ count = $loaded.Count; backup = $backup; savesRoot = $SavesRoot }
 }
 
 # ---- Run logs, report a bug and the bench ----
@@ -1253,19 +1437,19 @@ function Get-KlbfBugReport($Choice, $Hw, [string]$Victory, [string]$Log, [string
     if (Test-Path -LiteralPath $git) { try { $build += ', commit ' + (git -C $PSScriptRoot rev-parse --short HEAD 2>$null) } catch {} }
     $up = if ($Choice.profile -eq 'S') { "the title's FSR (Profile S)" } elseif ($Choice.upscaler -eq 'fsr') { (Get-KlbfUpscalerName $Hw) + ' ' + $script:KlbfPresets[$Choice.preset] } else { "the title's own" }
     @(
-        '### System (KLBF Lab Settings)'
-        "- KLBF Lab: $build"
-        "- Profile: $($Choice.profile)"
-        "- Upscaler: $up"
-        "- Output: $(if ($Choice.profile -eq 'S') { "the title's" } else { $Choice.output })"
-        "- Frame generation: $(if ($Choice.frameGen -and ($Choice.profile -eq 'S' -or $Choice.upscaler -eq 'fsr')) { 'on (FG x2)' } else { 'off' })"
-        "- Memory hooks and texture trim: $(if ($Choice.advanced) { 'on' } else { 'off' })"
-        "- Graphics card: $($Hw.gpu)$(if ($k.gen) { " ($($k.gen))" }), $($Hw.vramGB) GB"
-        "- Memory: $($Hw.ramGB) GB"
-        "- Screen: $($Hw.screen)"
+        '### Informações do sistema (Neves Launcher Lite)'
+        "- Versão: $build"
+        "- Perfil: $($Choice.profile)"
+        "- Escalonador de imagem: $up"
+        "- Resolução de saída: $(if ($Choice.profile -eq 'S') { 'definida pelo jogo' } else { $Choice.output })"
+        "- Geração de quadros: $(if ($Choice.frameGen -and ($Choice.profile -eq 'S' -or $Choice.upscaler -eq 'fsr')) { 'ativada (FG x2)' } else { 'desativada' })"
+        "- Recursos de memória e descarte de texturas: $(if ($Choice.advanced) { 'ativados' } else { 'desativados' })"
+        "- Placa de vídeo: $($Hw.gpu)$(if ($k.gen) { " ($($k.gen))" }), $($Hw.vramGB) GB"
+        "- Memória RAM: $($Hw.ramGB) GB"
+        "- Monitor: $($Hw.screen)"
         "- Windows: $Windows"
-        "- Log to attach: $(if ($Log) { $Log } else { 'none found yet' })"
-        "- Logs folder: $(Get-KlbfLogDir) (the newest run-*.log, and crashes.log if there is one)"
+        "- Log para anexar: $(if ($Log) { $Log } else { 'ainda não há logs' })"
+        "- Pasta de logs: $(Get-KlbfLogDir) (inclui o registro da execução mais recente e crashes.log, se houver)"
     ) -join "`r`n" | Hide-KlbfPaths -Game $Choice.game
 }
 
@@ -1321,20 +1505,35 @@ function Get-KlbfBenchShareText($Result) {
         'fsr' {
             $v = [string]$set.upscaler_version
             $name = if ($v -match '^(4|5)\.') { "AMD FSR $($Matches[1])" } elseif ($v -match '^(\d+)\.(\d+)') { "AMD FSR $($Matches[1]).$($Matches[2])" } else { 'AMD FSR' }
-            ($name, $set.upscaler_preset | Where-Object { $_ }) -join ' '
+            $preset = ConvertTo-KlbfPtBr ([string]$set.upscaler_preset)
+            $parts = @($name, $preset) | Where-Object { $_ }
+            $parts -join ' '
         }
-        'title' { 'Built-in (console) upscaler' }
-        default { 'Native' }
+        'title' { 'Escalonador de imagem integrado ao jogo' }
+        default { 'Nativo' }
     }
     $rows = { param($wh) if (-not $wh) { return '' }; $h = [int](($wh -split 'x')[1]); if ($h -eq 2160) { '4K' } else { "${h}p" } }
     $res = if ($set.render_size -and $set.render_size -ne $set.output_size) { "$(& $rows $set.render_size) -> $(& $rows $set.output_size)" } else { & $rows $set.output_size }
     $k = Get-KlbfGpuKind ([string]$Result.gpu)
     $card = if ($k.gen) { $k.gen } else { 'GPU' }
+    $stamp = switch ([string]$Result.stamp) {
+        'CERTIFIED' { 'APROVADO' }
+        'PARTIAL' { 'PARCIAL' }
+        'INVALID' { 'INVÁLIDO' }
+        default { [string]$Result.stamp }
+    }
+    $whereLabel = ''
+    if ($Result.where) { $whereLabel = ' (' + [string]$Result.where + ')' }
+    $profileLine = 'Perfil ' + [string]$set.profile
+    $frameGenLabel = if ($fg) { 'ativada' } else { 'desativada' }
+    $optionsLine = (@($profileLine, $up, $res, ('geração de quadros ' + $frameGenLabel)) | Where-Object { $_ }) -join ' — '
+    $machineLine = ('{0}, {1} GB de VRAM, {2} GB de RAM' -f $card, [math]::Round([double]$Result.gpu_vram_gb), [math]::Round([double]$Result.ram_gb))
+    $fpsLow = [string]::Format($en, '{0:0.0}', $Result.fps.low_1pct)
     @(
-        "KLBF Lab Bench BM-v1$(if ($Result.where) { " ($($Result.where))" }): $head, 1% low $([string]::Format($en, '{0:0.0}', $Result.fps.low_1pct))"
-        (@("Profile $($set.profile)", $up, $res, "frame generation $(if ($fg) { 'on' } else { 'off' })") | Where-Object { $_ }) -join ' - '
-        "$card, $([math]::Round([double]$Result.gpu_vram_gb)) GB VRAM, $([math]::Round([double]$Result.ram_gb)) GB RAM"
-        "$($Result.stamp) - KLBF Lab $($Result.sha)"
+        ('Teste de desempenho Neves Launcher Lite BM-v1{0}: {1}, menor FPS de 1% {2}' -f $whereLabel, $head, $fpsLow)
+        $optionsLine
+        $machineLine
+        ('{0} - Neves Launcher Lite {1}' -f $stamp, $Result.sha)
         $script:KlbfRepo
     ) -join "`r`n"
 }
@@ -1456,7 +1655,7 @@ function New-KlbfMenuForm($Choice, $Hardware, [string]$ShaderStatus = '', $Info 
     $sub = & $label $f 'How do you want to play?' 76 40 220 20
     $sub.ForeColor = $soft
     $c.link = New-Object System.Windows.Forms.LinkLabel
-    $c.link.Text = 'github.com/PastiiJay/klbf-lab'; $c.link.TextAlign = 'MiddleRight'
+    $c.link.Text = 'Ver repositório no GitHub'; $c.link.TextAlign = 'MiddleRight'
     $c.link.LinkColor = $soft; $c.link.ActiveLinkColor = Get-KlbfColor $script:KlbfTheme.text
     [void](& $add $f $c.link 280 40 224 20)
     $rule = New-Object System.Windows.Forms.Panel; $rule.BackColor = Get-KlbfColor $script:KlbfTheme.violet
@@ -1595,12 +1794,15 @@ function New-KlbfMenuForm($Choice, $Hardware, [string]$ShaderStatus = '', $Info 
     $c.backup = & $btn $savesPage 'Back up all' 6 322 150
     $c.restore = & $btn $savesPage "Restore a backup$([char]0x2026)" 166 322 170
     $c.showNamesBtn = & $btn $savesPage "Show names" 346 322 140
-    $g = & $group $savesPage 'Copy a save over another (all saves are backed up first)' 362 64
+    $g = & $group $savesPage 'Launch with a save ZIP' 362 66
+    $c.importFile = & $btn $g 'Choose ZIP and play' 12 22 456 32
+    $c.tips.SetToolTip($c.importFile, (ConvertTo-KlbfPtBr 'Choose a ZIP containing this game''s saves.'))
+    $g = & $group $savesPage 'Copy a save over another (all saves are backed up first)' 436 64
     $c.copyFrom = & $combo $g 12 26 170
     [void](& $white (& $label $g 'over' 190 30 36))
     $c.copyTo = & $combo $g 230 26 140
     $c.copy = & $btn $g 'Copy' 380 24 88
-    $c.savesNote = & $white (& $label $savesPage '' 6 436 480 60)
+    $c.savesNote = & $white (& $label $savesPage '' 6 510 480 60)
 
     # Quick tab: the last bench card, to copy as an image or as a short text
     # (27/11) Heights from the content, top to bottom (nothing overlaps whatever the number of shortcut lines)
@@ -1705,7 +1907,7 @@ function New-KlbfMenuForm($Choice, $Hardware, [string]$ShaderStatus = '', $Info 
     # A closure sees variables, not this file's functions: they go in as variables.
     $fUpdate = ${function:Update-KlbfForm}; $fSet = ${function:Set-KlbfFormChoice}; $fGet = ${function:Get-KlbfFormChoice}
     $fPath = ${function:Get-KlbfPresetPath}; $fRead = ${function:Read-KlbfSettings}; $fSave = ${function:Save-KlbfSettings}
-    $fSaves = ${function:Update-KlbfSavesTab}; $fBackup = ${function:Backup-KlbfSaves}; $fRestore = ${function:Restore-KlbfSaves}
+    $fSaves = ${function:Update-KlbfSavesTab}; $fBackup = ${function:Backup-KlbfSaves}; $fRestore = ${function:Restore-KlbfSaves}; $fImport = ${function:Import-KlbfSaveZip}; $fRunning = ${function:Test-KlbfRunning}
     $fCopy = ${function:Copy-KlbfSave}; $fSaveName = ${function:Get-KlbfSaveName}; $fReport = ${function:Get-KlbfBugReport}; $fLog = ${function:Get-KlbfLatestLog}
     $fGamePath = ${function:Set-KlbfGamePath}; $fGuide = ${function:Show-KlbfBenchGuide}; $repo = $script:KlbfRepo; $backupDir = Get-KlbfBackupDir
     $update = { & $fUpdate $c }.GetNewClosure()
@@ -1735,14 +1937,14 @@ function New-KlbfMenuForm($Choice, $Hardware, [string]$ShaderStatus = '', $Info 
         if (-not $c.saved.SelectedItem) { return }
         $name = $c.saved.SelectedItem -replace ' \*$', ''
         $ask = if ($c.confirm) { $c.confirm } else { { param($t) [System.Windows.Forms.MessageBox]::Show($t, 'Neves Launcher Lite', 'YesNo', 'Question') -eq 'Yes' } }
-        if (-not (& $ask "Replace '$name' with the current settings?")) { return }
+        if (-not (& $ask (ConvertTo-KlbfPtBr "Replace '$name' with the current settings?"))) { return }
         & $fSave (& $fGet $c) (& $fPath $name)
         $c.loaded = $name; $c.loadedKey = & $fKey (& $fGet $c)
         & $fMark $c
     }.GetNewClosure())
     $c.saveAs.add_Click({
         Add-Type -AssemblyName Microsoft.VisualBasic
-        $name = [Microsoft.VisualBasic.Interaction]::InputBox('Name of this profile:', 'Neves Launcher Lite', '')
+        $name = [Microsoft.VisualBasic.Interaction]::InputBox((ConvertTo-KlbfPtBr 'Name of this profile:'), 'Neves Launcher Lite', '')
         $path = & $fPath $name
         if (-not $path) { return }
         & $fSave (& $fGet $c) $path
@@ -1793,18 +1995,43 @@ function New-KlbfMenuForm($Choice, $Hardware, [string]$ShaderStatus = '', $Info 
         $d.InitialDirectory = $backupDir
         $d.Filter = ConvertTo-KlbfPtBr 'Save backups (*.zip)|*.zip'
         if ($d.ShowDialog() -ne 'OK') { return }
-        $ok = [System.Windows.Forms.MessageBox]::Show("Replace all your saves with this backup?`r`nYour current saves are backed up first.", 'Neves Launcher Lite', 'YesNo', 'Question')
+        $ok = [System.Windows.Forms.MessageBox]::Show((ConvertTo-KlbfPtBr "Replace all your saves with this backup?`r`nYour current saves are backed up first."), 'Neves Launcher Lite', 'YesNo', 'Question')
         if ($ok -ne 'Yes') { return }
-        $z = & $fRestore $d.FileName $c.savesRoot
-        & $fSaves $c
-        $c.savesNote.Text = ConvertTo-KlbfPtBr 'Restored. The saves before it are backed up too.'
+        try {
+            $z = & $fRestore $d.FileName $c.savesRoot
+            & $fSaves $c
+            $c.savesNote.Text = ConvertTo-KlbfPtBr 'Restored. The saves before it are backed up too.'
+        } catch {
+            $c.savesNote.Text = (ConvertTo-KlbfPtBr 'Could not restore this backup:') + ' ' + $_.Exception.Message
+        }
+    }.GetNewClosure())
+    $c.importFile.add_Click({
+        $buildDir = if ($c.info.victory) { Split-Path -Parent $c.info.victory } else { '' }
+        if ($buildDir -and (& $fRunning $buildDir)) { $c.savesNote.Text = ConvertTo-KlbfPtBr 'The game must be closed before loading a save ZIP.'; return }
+        $d = New-Object System.Windows.Forms.OpenFileDialog
+        $d.Title = ConvertTo-KlbfPtBr 'Select a save ZIP'
+        $d.Filter = ConvertTo-KlbfPtBr 'Save ZIPs (*.zip)|*.zip'
+        $d.CheckFileExists = $true; $d.Multiselect = $false
+        if ($d.ShowDialog() -ne 'OK') { return }
+        $message = "Substituir os salvamentos atuais pelos que estão neste ZIP?`r`nOs atuais serão copiados antes. O jogo não será iniciado agora; você poderá clicar em Jogar quando estiver pronto."
+        $ask = if ($c.confirm) { $c.confirm } else { { param($t) [System.Windows.Forms.MessageBox]::Show($t, 'Neves Launcher Lite', 'YesNo', 'Warning') -eq 'Yes' } }
+        if (-not (& $ask $message)) { return }
+        try {
+            $result = & $fImport $d.FileName $c.info.data $c.savesRoot
+            $c.savesRoot = $result.savesRoot
+            & $fSaves $c
+            $c.savesNote.Text = ConvertTo-KlbfPtBr 'Current saves were backed up. Starting the game with the selected save ZIP.'
+        } catch {
+            $c.savesNote.Text = (ConvertTo-KlbfPtBr 'Could not load the save ZIP:') + ' ' + $_.Exception.Message
+        }
     }.GetNewClosure())
     $c.copy.add_Click({
         $from = if ($c.copyFrom.SelectedIndex -ge 0) { $c.saves[$c.copyFrom.SelectedIndex] }
         $to = if ($c.copyTo.SelectedIndex -ge 0) { $c.saves[$c.copyTo.SelectedIndex] }
         if (-not $from -or -not $to -or $from.dir -eq $to.dir) { $c.savesNote.Text = ConvertTo-KlbfPtBr 'Pick two different saves.'; return }
         $ask = if ($c.confirm) { $c.confirm } else { { param($t) [System.Windows.Forms.MessageBox]::Show($t, 'Neves Launcher Lite', 'YesNo', 'Warning') -eq 'Yes' } }
-        if (-not (& $ask "Copy $(& $fSaveName $from $c.showNames) over $(& $fSaveName $to $c.showNames)?`r`nAll saves are backed up first.")) { return }
+        $fromName = & $fSaveName $from $c.showNames; $toName = & $fSaveName $to $c.showNames
+        if (-not (& $ask "Copiar o salvamento '$fromName' para o lugar de '$toName'?`r`nUma cópia de segurança de todos os salvamentos será feita antes.")) { return }
         $z = & $fCopy $from $to $c.savesRoot
         & $fSaves $c
         $c.savesNote.Text = ConvertTo-KlbfPtBr 'Copied. The saves before it are backed up.'
@@ -1862,9 +2089,9 @@ function New-KlbfMenuForm($Choice, $Hardware, [string]$ShaderStatus = '', $Info 
     }.GetNewClosure())
     $c.clearCache.add_Click({
         $ask = if ($c.confirm) { $c.confirm } else { { param($t) [System.Windows.Forms.MessageBox]::Show($t, 'Neves Launcher Lite', 'YesNo', 'Warning') -eq 'Yes' } }
-        if (-not (& $ask "Delete the shader cache ($($c.cacheGB) GB)?`r`nThe shaders are prepared again before the next start (a few minutes).")) { return }
+        if (-not (& $ask "Excluir o cache de shaders ($($c.cacheGB) GB)?`r`nEles serão preparados novamente antes da próxima inicialização; isso leva alguns minutos.")) { return }
         try { & $fClear $c.info.cache; $c.cacheGB = 0; $c.clearCache.Text = ConvertTo-KlbfPtBr 'Clear shader cache (0 GB)'; $c.clearCache.Enabled = $false; $c.status.Text = ConvertTo-KlbfPtBr 'Shaders: not prepared yet (Play offers it).' }
-        catch { $c.status.Text = "$_" }
+        catch { $c.status.Text = "Não foi possível limpar o cache: $($_.Exception.Message)" }
     }.GetNewClosure())
     if ($c.screens.Count) { & $c.place } else { $f.StartPosition = 'CenterScreen' }
     @{ form = $f; c = $c }
@@ -1878,8 +2105,10 @@ function Update-KlbfSavesTab($c) {
         $it = New-Object System.Windows.Forms.ListViewItem((Get-KlbfSaveName $s))
         [void]$it.SubItems.Add($(if ($c.showNames) { $s.title } else { ([string][char]0x2022) * 8 + ' (hidden)' })); [void]$it.SubItems.Add($s.date.ToString('yyyy-MM-dd HH:mm')); [void]$it.SubItems.Add('{0:N0} KB' -f ($s.size / 1KB))
         [void]$c.savesList.Items.Add($it)
-        [void]$c.copyFrom.Items.Add((Get-KlbfSaveName $s)); [void]$c.copyTo.Items.Add((Get-KlbfSaveName $s))
+        $name = Get-KlbfSaveName $s
+        [void]$c.copyFrom.Items.Add($name); [void]$c.copyTo.Items.Add($name)
     }
+    $c.importFile.Enabled = $true
     $c.showNamesBtn.Text = ConvertTo-KlbfPtBr "$(if ($c.showNames) { 'Hide names' } else { 'Show names' })"
     if (-not $c.saves) { $c.savesNote.Text = ConvertTo-KlbfPtBr $(if ($c.savesRoot) { 'No saves yet.' } else { 'No saves folder yet: it appears after the first save in the game.' }) }
 }
@@ -1978,7 +2207,7 @@ function Update-KlbfForm($c) {
 
 # Shows the window: @{ action = 'play'|'prepare'|'bench'; choice; benchPlayer; benchSave } or $null if closed.
 function Show-KlbfMenu($Choice, [string]$ShaderStatus = '', [string]$Victory = '', [string]$Data = '', [string]$Game = '', [string]$Cache = '', [int]$Tab = 0) {
-    $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
+    $os = try { Get-CimInstance Win32_OperatingSystem -ErrorAction Stop } catch { $null }
     $info = @{ victory = $Victory; data = $Data; game = $Game; cache = $Cache; windows = $(if ($os) { "$($os.Caption) (build $($os.BuildNumber))" } else { '' }) }
     $m = New-KlbfMenuForm $Choice (Get-KlbfHardware) $ShaderStatus $info
     $m.c.tabs.SelectedIndex = $Tab
@@ -2011,9 +2240,9 @@ function Show-KlbfMenu($Choice, [string]$ShaderStatus = '', [string]$Victory = '
         $c.startUpdate = {
             $u = $c.updateInfo
             $ask = if ($c.confirm) { $c.confirm } else { { param($t) [System.Windows.Forms.MessageBox]::Show($t, 'Neves Launcher Lite', 'YesNo', 'Question') -eq 'Yes' } }
-            if (-not (& $ask "Update KLBF Lab to $($u.tag)?`r`nThe zip is downloaded from GitHub and checked; your saves and settings are not touched. This window then opens again.")) { return }
+            if (-not (& $ask (ConvertTo-KlbfPtBr "Update KLBF Lab to $($u.tag)?`r`nThe zip is downloaded from GitHub and checked; your saves and settings are not touched. This window then opens again."))) { return }
             $c.update.Enabled = $false; $c.play.Enabled = $false; $c.updating = $true
-            $c.status.Text = "Downloading $($u.tag)$([char]0x2026)"
+            $c.status.Text = ConvertTo-KlbfPtBr "Downloading $($u.tag)$([char]0x2026)"
             $inst = & $run 'Install-KlbfUpdate $a $b' $u $dir
             $iTick = New-Object System.Windows.Forms.Timer; $iTick.Interval = 500
             $iTick.add_Tick((& $fTick $c $inst $iTick $fGameOk))
@@ -2035,15 +2264,15 @@ function Show-KlbfMenu($Choice, [string]$ShaderStatus = '', [string]$Victory = '
             '$r = @{}; foreach ($n in $Need) { $r[$n] = Install-KlbfComponent $n $Dir }; $r').AddArgument($need).AddArgument($dir)
         $job = $ps.BeginInvoke()
         $st = $m.c.status
-        $st.Text = if ($need -contains 'ffx') { "Downloading AMD FSR (official, from AMD's GitHub)$([char]0x2026)" } else { "Downloading DirectX 12 (official, from Microsoft)$([char]0x2026)" }
+        $st.Text = ConvertTo-KlbfPtBr $(if ($need -contains 'ffx') { "Downloading AMD FSR (official, from AMD's GitHub)$([char]0x2026)" } else { "Downloading DirectX 12 (official, from Microsoft)$([char]0x2026)" })
         $tick = New-Object System.Windows.Forms.Timer; $tick.Interval = 500
         $tick.add_Tick({
             if (-not $job.IsCompleted) { return }
             $tick.Stop()
             $r = try { @($ps.EndInvoke($job))[0] } catch { @{} }
-            $st.Text = if ($need -contains 'ffx' -and -not $r.ffx) { 'AMD FSR unavailable (offline or check failed): the built-in upscaler is used.' }
+            $st.Text = ConvertTo-KlbfPtBr $(if ($need -contains 'ffx' -and -not $r.ffx) { 'AMD FSR unavailable (offline or check failed): the built-in upscaler is used.' }
                 elseif ($need -contains 'agility' -and -not $r.agility) { 'DirectX 12 download failed (offline?): Play tries again.' }
-                else { $ShaderStatus }
+                else { $ShaderStatus })
         }.GetNewClosure())
         $tick.Start()
     }
@@ -2092,7 +2321,7 @@ function Get-KlbfPrepareBar([double[]]$Weights, [int]$Phase, [double]$Fraction) 
 # A process and every process it started (victory's workers, theirs too), ended: the whole tree is listed
 # first (a child outlives its parent), then each ended. The number still running after up to 3 s (0: all gone).
 function Stop-KlbfTree([int]$Id) {
-    $all = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Select-Object ProcessId, ParentProcessId)
+    $all = @(try { Get-CimInstance Win32_Process -ErrorAction Stop | Select-Object ProcessId, ParentProcessId } catch { @() })
     $tree = New-Object System.Collections.Generic.List[int]
     $tree.Add($Id)
     for ($i = 0; $i -lt $tree.Count; $i++) {

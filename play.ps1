@@ -1,4 +1,4 @@
-# KLBF Lab: starts the title in Profile X with the settings of Op-lite/victory-scarlett's
+﻿# KLBF Lab: starts the title in Profile X with the settings of Op-lite/victory-scarlett's
 # scripts\play-scarlett.ps1 (same set; only the cache and save folders are KLBF Lab's own).
 #
 #   .\play.ps1 -Game 'D:\Games\MyDump'
@@ -114,32 +114,32 @@ trap {
         $marked = @(Get-ChildItem -LiteralPath $PSScriptRoot -File -ErrorAction SilentlyContinue | Where-Object { Get-Item -LiteralPath $_.FullName -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue } | ForEach-Object { $_.Name })
         $policy = try { "$(Get-ExecutionPolicy) (this process: $(Get-ExecutionPolicy -Scope Process))" } catch { 'unknown' }
         $text = @(
-            "KLBF Lab could not start ($(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))"
-            "Error: $err"
-            "Where: $($err.InvocationInfo.ScriptName):$($err.InvocationInfo.ScriptLineNumber)"
+            "O Neves Launcher Lite não conseguiu iniciar ($(Get-Date -Format 'dd/MM/yyyy HH:mm:ss'))"
+            "Erro: $err"
+            "Local: $($err.InvocationInfo.ScriptName):$($err.InvocationInfo.ScriptLineNumber)"
             "PowerShell: $($PSVersionTable.PSVersion) ($($PSVersionTable.PSEdition))"
-            "Execution policy: $policy"
-            "Language mode: $($ExecutionContext.SessionState.LanguageMode)"
-            "Files with the internet mark: $(if ($marked) { $marked -join ', ' } else { 'none' })"
+            "Política de execução: $policy"
+            "Modo de linguagem: $($ExecutionContext.SessionState.LanguageMode)"
+            "Arquivos marcados como baixados da internet: $(if ($marked) { $marked -join ', ' } else { 'nenhum' })"
             "Windows: $([Environment]::OSVersion.Version)"
-            "Folder: $PSScriptRoot"
+            "Pasta: $PSScriptRoot"
         ) -join "`r`n"
         if ($env:USERPROFILE) { $text = $text.Replace($env:USERPROFILE, '%USERPROFILE%') }
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
         $file = Join-Path $dir 'launcher-error.txt'
         Set-Content -LiteralPath $file -Value $text -Encoding utf8
     } catch {}
-    $msg = "KLBF Lab could not start:`r`n`r`n$err`r`n`r`n" + $(if ($file) { "Details: $($file.Replace($env:USERPROFILE, '%USERPROFILE%'))`r`n(attach it to a bug report)" } else { '' })
+    $msg = "O Neves Launcher Lite não conseguiu iniciar:`r`n`r`n$err`r`n`r`n" + $(if ($file) { "Detalhes: $($file.Replace($env:USERPROFILE, '%USERPROFILE%'))`r`n(Anexe este arquivo ao relatar o problema.)" } else { '' })
     Write-Host $msg
     if ($env:KLBF_NO_DIALOG -ne '1') {
         $shown = $false
         try {
             Add-Type -AssemblyName System.Windows.Forms
             # DefaultDesktopOnly: in front of every window, even from a hidden process
-            $null = [System.Windows.Forms.MessageBox]::Show($msg, 'KLBF Lab', 'OK', 'Error', 'Button1', 'DefaultDesktopOnly'); $shown = $true
+            $null = [System.Windows.Forms.MessageBox]::Show($msg, 'Neves Launcher Lite', 'OK', 'Error', 'Button1', 'DefaultDesktopOnly'); $shown = $true
         } catch {}
         # Constrained language (AppLocker, WDAC) allows no WinForms: Windows' own popup (16 error, 4096 on top)
-        if (-not $shown) { try { $null = (New-Object -ComObject WScript.Shell).Popup($msg, 0, 'KLBF Lab', 4112) } catch {} }
+        if (-not $shown) { try { $null = (New-Object -ComObject WScript.Shell).Popup($msg, 0, 'Neves Launcher Lite', 4112) } catch {} }
     }
     exit 3
 }
@@ -150,7 +150,7 @@ Unblock-KlbfFolder $PSScriptRoot
 # (27/11) First start with the Saved Games home: the older AppData folder's saves, settings, backups and
 # cache are COPIED into it once (the older folder is left as it was).
 if (-not $PrintEnv -and -not (Test-Path -LiteralPath (Get-KlbfHome))) {
-    try { $moved = Move-KlbfOldData; if ($moved) { Write-Host $moved } } catch { Write-Warning "Older KLBF Lab folder not copied: $_" }
+    try { $moved = Move-KlbfOldData; if ($moved) { Write-Host (ConvertTo-KlbfPtBr $moved) } } catch { Write-Warning "A pasta antiga do Neves Launcher Lite não foi copiada: $_" }
 }
 # The setup window's choice (launcher-menu.ps1), only when no settings switch is given.
 $menuAction = ''
@@ -172,7 +172,7 @@ if (-not $explicit) {
             $v = if ($Victory) { $Victory } else { Join-Path $PSScriptRoot "target\$Build\victory.exe" }
             $m = Join-Path (Get-KlbfCacheDir $Cache) 'scarlett-shaders-ahead.txt'
             $ready = (Test-Path -LiteralPath $m) -and ((Get-Content -LiteralPath $m -TotalCount 1) -eq (Get-KlbfShaderStamp $v $Build '1' ''))
-            $status = if ($Cancelled) { "Preparation cancelled $([char]0x2014) shaders not ready (Play will offer it again)." } elseif ($ready) { 'Shaders: ready for this build.' } else { 'Shaders: not prepared yet (Play prepares them first).' }
+            $status = if ($Cancelled) { "Preparação cancelada $([char]0x2014) os shaders ainda não estão prontos (a opção será oferecida novamente)." } elseif ($ready) { 'Shaders: prontos para esta versão.' } else { 'Shaders: ainda não preparados (serão preparados antes de iniciar o jogo).' }
         } catch {}
         $known = if ($Game) { $Game } elseif (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'game-folder.txt')) { (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'game-folder.txt') -TotalCount 1).Trim() } else { '' }
         $picked = Show-KlbfMenu $choice $status $v $(if ($Data) { $Data } else { Join-Path (Get-KlbfHome) 'data' }) $known $Cache $(if ($Quick) { 2 } else { 0 })
@@ -184,10 +184,10 @@ if (-not $explicit) {
         # (27/11) Once, after the first setup: a desktop shortcut for this build
         if ($menuAction -eq 'play') {
             # (27/11) What came of it is said and logged (a failure is asked again at the next start)
-            $made = try { Invoke-KlbfShortcutOffer (Get-KlbfShortcutSpec $PSScriptRoot $Victory) { param($t) [System.Windows.Forms.MessageBox]::Show($t, 'KLBF Lab', 'YesNo', 'Question') -eq 'Yes' } } catch { "Desktop shortcut not created: $_" }
+            $made = try { Invoke-KlbfShortcutOffer (Get-KlbfShortcutSpec $PSScriptRoot $Victory) { param($t) [System.Windows.Forms.MessageBox]::Show($t, 'Neves Launcher Lite', 'YesNo', 'Question') -eq 'Yes' } } catch { "Não foi possível criar o atalho da área de trabalho: $_" }
             if ($made) {
                 Write-Host $made; Add-KlbfLauncherLog $made
-                try { $null = [System.Windows.Forms.MessageBox]::Show($made, 'KLBF Lab', 'OK', $(if ($made -like '*not created*') { 'Warning' } else { 'Information' })) } catch {}
+                try { $null = [System.Windows.Forms.MessageBox]::Show((ConvertTo-KlbfPtBr $made), 'Neves Launcher Lite', 'OK', $(if ($made -like '*not created*') { 'Warning' } else { 'Information' })) } catch {}
             }
         }
     }
@@ -202,24 +202,24 @@ $root = $PSScriptRoot
 $remembered = Join-Path $root 'game-folder.txt'
 
 if (-not $Game -and (Test-Path -LiteralPath $remembered)) { $Game = (Get-Content -LiteralPath $remembered -TotalCount 1) }
-if (-not $Game) { throw "Say where your dump is: .\play.ps1 -Game 'D:\Games\MyDump'" }
+if (-not $Game) { throw "Informe a pasta do seu jogo: .\play.ps1 -Game 'D:\Games\MeuJogo'" }
 $Game = $Game.Trim().Trim('"')
 if ((Test-Path -LiteralPath $Game -PathType Leaf) -and $Game.EndsWith('.exe')) { $Game = Split-Path -Parent $Game }
 $exe = Join-Path $Game 'game_scarlett_master.exe'
-if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "No game_scarlett_master.exe in $Game. -Game is the folder of your dump." }
+if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "O arquivo game_scarlett_master.exe não foi encontrado em $Game. O parâmetro -Game deve apontar para a pasta do jogo." }
 Set-Content -LiteralPath $remembered -Value $Game -Encoding utf8
 
 if (-not $Victory) { $Victory = Join-Path $root "target\$Build\victory.exe" }
 if (-not (Test-Path -LiteralPath $Victory -PathType Leaf)) {
-    throw "No $Victory. Build it first: cargo build --profile diag -p victory --features diagnostics --locked"
+    throw "O executável $Victory não foi encontrado. Compile primeiro com: cargo build --profile diag -p victory --features diagnostics --locked"
 }
 # The exe asks for the DirectX 12 Agility SDK 1.620.2 in D3D12\ beside it (Windows' own runtime is older).
 # The release zip and a source build have no such folder: fetched once from Microsoft's NuGet package
 # (27/11, #82), hash-checked (Install-KlbfComponent).
 $buildDir = Split-Path -Parent $Victory
 if (-not (Install-KlbfComponent agility $buildDir -CheckOnly)) {
-    Write-Host 'Fetching the DirectX 12 Agility SDK 1.620.2 (Microsoft NuGet, once)...'
-    if (-not (Install-KlbfComponent agility $buildDir)) { throw 'The DirectX 12 Agility SDK could not be downloaded (offline, or the file did not match). Connect to the internet and start KLBF Lab again.' }
+    Write-Host 'Baixando o DirectX 12 Agility SDK 1.620.2 (Microsoft NuGet, uma única vez)...'
+    if (-not (Install-KlbfComponent agility $buildDir)) { throw 'Não foi possível baixar o DirectX 12 Agility SDK (sem conexão ou arquivo incompatível). Conecte-se à internet e inicie o Neves Launcher Lite novamente.' }
 }
 # (27/11) AMD FSR: ffx\ beside the exe, fetched once from AMD's GitHub (hash-checked). Offline or a mismatch:
 # FSR and frame generation off, the built-in upscaler used, and said.
@@ -229,15 +229,15 @@ if (-not $FfxDir) {
     if (-not (Install-KlbfComponent ffx $buildDir -CheckOnly) -and (Test-Path -LiteralPath (Join-Path $old 'amd_fidelityfx_upscaler_dx12.dll'))) { $FfxDir = $old }
     elseif (($FsrX -or $Fsr -or $FrameGen) -and -not (Install-KlbfComponent ffx $buildDir)) {
         $FsrX = $Fsr = $FrameGen = [switch]$false
-        $msg = 'AMD FSR could not be downloaded (offline, or the file did not match): this game runs with the built-in upscaler. Start KLBF Lab again online to get FSR.'
+        $msg = 'Não foi possível baixar o AMD FSR (sem conexão ou arquivo incompatível). O jogo será iniciado com o redimensionador integrado. Conecte-se à internet e abra o Neves Launcher Lite novamente para instalar o FSR.'
         Write-Warning $msg
-        try { Add-Type -AssemblyName System.Windows.Forms; $null = [System.Windows.Forms.MessageBox]::Show($msg, 'KLBF Lab', 'OK', 'Information') } catch {}
+        try { Add-Type -AssemblyName System.Windows.Forms; $null = [System.Windows.Forms.MessageBox]::Show($msg, 'Neves Launcher Lite', 'OK', 'Information') } catch {}
     }
 }
 if (-not $Cache) { $Cache = Get-KlbfCacheDir '' }
 if (-not $Data) { $Data = Join-Path (Get-KlbfHome) 'data' }
 # (27/11) Never a new game over saves left in an older folder: said, and nothing starts
-if (-not $PrintEnv -and -not $Bench) { $lost = Test-KlbfLostSaves $Data; if ($lost) { throw $lost } }
+if (-not $PrintEnv -and -not $Bench) { $lost = Test-KlbfLostSaves $Data; if ($lost) { throw (ConvertTo-KlbfPtBr $lost) } }
 New-Item -ItemType Directory -Force -Path $Cache, $Data | Out-Null
 # (27/11) A bench from the window loads the save picked there: the run gets a copy of the data folder in which
 # that save is the only one (Continue can load nothing else), and the player's own saves are not opened.
@@ -245,12 +245,12 @@ $benchLabel = ''; $benchId = ''
 if ($menuAction -eq 'bench' -and $picked.benchSave) {
     try {
         $zip = Backup-KlbfSaves (Get-KlbfSavesRoot $Data)
-        if ($zip) { Write-Host "Saves backed up: $zip" }
-    } catch { Write-Warning "Saves not backed up: $_" }
+        if ($zip) { Write-Host "Cópia de segurança dos salvamentos criada: $zip" }
+    } catch { Write-Warning "Não foi possível criar uma cópia de segurança dos salvamentos: $_" }
     $benchLabel = Get-KlbfSaveLabel $picked.benchSave
     $benchId = try { Get-KlbfSaveId $picked.benchSave } catch { '' }
     $Data = New-KlbfBenchData $Data $picked.benchSave
-    Write-Host "KLBF Lab Bench: save $benchLabel, alone in a copy of your data ($Data)"
+    Write-Host "Teste de desempenho Neves Launcher Lite: salvamento $benchLabel, isolado em uma cópia dos seus dados ($Data)"
 }
 
 # Settings left in this window by an earlier start go: only what is below counts.
@@ -312,7 +312,7 @@ if ($Hooks -and -not $NoHooks) {
     $set.VICTORY_GPU_ONLY = '1'; $set.VICTORY_KNOWN_WRITES = '1'
 }
 if ($TexTrim) {
-    if (-not $Hooks -or $NoHooks) { throw '-TexTrim needs -Hooks (KLBF_TEX_TRIM refuses without VICTORY_GPU_ONLY=1).' }
+    if (-not $Hooks -or $NoHooks) { throw '-TexTrim requer -Hooks (KLBF_TEX_TRIM não funciona sem VICTORY_GPU_ONLY=1).' }
     $set.KLBF_TEX_TRIM = '1'
 }
 # (low-end beta) The experimental switches, each set only when asked
@@ -326,14 +326,14 @@ if ($Output) { $set.KLBF_X_OUTPUT = $Output }
 if ($FsrX) {
     # (KLBF Lab, 27/11) The title's FidelityFX path in Series X, to the PC FSR DLL
     $fsrDll = Join-Path $FfxDir 'amd_fidelityfx_upscaler_dx12.dll'
-    if (-not (Test-Path -LiteralPath $fsrDll)) { throw "AMD FSR not found: $fsrDll (use -FfxDir)" }
+    if (-not (Test-Path -LiteralPath $fsrDll)) { throw "AMD FSR não encontrado: $fsrDll (use -FfxDir para informar a pasta)" }
     $set.VICTORY_FSR_DLL = $fsrDll; $set.KLBF_X_FSR = '1'; $set.KLBF_X_FSR_QUALITY = $FsrQuality
 }
 if ($FrameGen) {
     # (KLBF Lab, 27/11) AMD's frame generation, fed by the FSR upscale: its DLLs beside the upscaler's
-    if (-not $FsrX -and -not $Fsr) { throw '-FrameGen needs -FsrX (Profile X) or -Fsr (Profile S): it is fed by the FSR upscale.' }
+    if (-not $FsrX -and -not $Fsr) { throw '-FrameGen requer -FsrX (Perfil X) ou -Fsr (Perfil S): a geração de quadros depende do upscaling FSR.' }
     foreach ($dll in 'amd_fidelityfx_loader_dx12.dll', 'amd_fidelityfx_framegeneration_dx12.dll') {
-        if (-not (Test-Path -LiteralPath (Join-Path $FfxDir $dll))) { throw "AMD frame generation needs $dll in $FfxDir" }
+        if (-not (Test-Path -LiteralPath (Join-Path $FfxDir $dll))) { throw "A geração de quadros AMD requer o arquivo $dll em $FfxDir" }
     }
     $set.KLBF_FRAMEGEN = '1'
 }
@@ -349,8 +349,8 @@ if ($Bench) {
     $set.KLBF_BENCH = 'bm-v1'; $set.KLBF_BENCH_PLAYER = $BenchPlayer; $set.KLBF_BENCH_LENGTH = @{ '5' = 'short'; '15' = 'medium'; '30' = 'long'; '60' = 'marathon' }[$BenchLength]; if (-not $set.KLBF_BENCH_LENGTH) { $set.KLBF_BENCH_LENGTH = $BenchLength.ToLower() }
     if (-not $SkipMovies) { $set.VICTORY_SKIP_MOVIES = 'end' }
     $set.VICTORY_AUTO_INPUT = 'rep(A,2,d>=15),rep(A,1,d<10),w3,d>=20,w1,rep(A,1,d>=35),w1.5,Down,w7,Down,w0.6,A,w2,A,w1.5,A,d>=1000'
-    Write-Host 'KLBF Lab Bench BM-v1: Continue is pressed for you, then touch nothing until the card shows. Your card is saved in bench-results beside victory.exe;'
-    Write-Host 'post it with the form: https://github.com/PastiiJay/klbf-lab/issues/new?template=bench-bm-v1.yml'
+    Write-Host 'Teste de desempenho Neves Launcher Lite BM-v1: Continuar será pressionado automaticamente. Não use o computador até o resultado aparecer. O resultado será salvo em bench-results, ao lado de victory.exe.'
+    Write-Host 'Para compartilhar, use o formulário: https://github.com/euvictormonte/neveslauncherlite/issues/new?template=bench-bm-v1.yml'
 }
 if ($benchLabel) { $set.KLBF_BENCH_SAVE = $benchLabel }
 if ($benchId) { $set.KLBF_BENCH_SAVE_ID = $benchId }
@@ -377,12 +377,12 @@ foreach ($k in $set.Keys) {
     }
 }
 if ($PrintEnv) {
-    $mode = if ($Fsr) { 'Profile S (run --console series-s), VICTORY_FSR_DLL=' + (Join-Path $FfxDir 'amd_fidelityfx_upscaler_dx12.dll') } else { 'Profile X' }
-    Write-Output "mode: $mode"
+    $mode = if ($Fsr) { 'Perfil S (run --console series-s), VICTORY_FSR_DLL=' + (Join-Path $FfxDir 'amd_fidelityfx_upscaler_dx12.dll') } else { 'Perfil X' }
+    Write-Output "Modo: $mode"
     $on = @(@('Fsr', 'FsrX', 'FrameGen', 'Hooks', 'TexTrim', 'HeapSkip', 'HeapSkipVerify', 'RebarUpload', 'RefreshCoalesce', 'PagePool', 'Safe8GB', 'EmergencyReclaim') | Where-Object { (Get-Variable $_).Value })
-    if ($FsrX) { $on += "FsrQuality=$FsrQuality" }
-    if ($Output) { $on += "Output=$Output" }
-    Write-Output ('switches: ' + ($on -join ' '))
+    if ($FsrX) { $on += "QualidadeFSR=$(@{quality='qualidade';balanced='equilibrado';performance='desempenho';ultraperformance='desempenho ultra'}[$FsrQuality])" }
+    if ($Output) { $on += "Resolução=$Output" }
+    Write-Output ('Opções ativas: ' + ($on -join ' '))
     foreach ($k in $set.Keys | Sort-Object) { Write-Output "$k=$($set[$k])" }
     exit 0
 }
@@ -406,15 +406,15 @@ if ($menuAction -and -not $NoPrecompile -and ($menuAction -eq 'prepare' -or $hav
 }
 if (-not $NoPrecompile -and $have -ne $stamp) {
     if (Test-Path -LiteralPath $rpf -PathType Leaf) {
-        Write-Host 'Translating the game''s shaders ahead (needed once per build and setting; a few minutes)...'
+        Write-Host 'Preparando os shaders do jogo (necessário uma vez por versão e configuração; pode levar alguns minutos)...'
         & $Victory shaders $rpf
         if ($LASTEXITCODE -eq 0) {
             Set-Content -LiteralPath $mark -Value $stamp -Encoding utf8
         } else {
-            Write-Warning 'Translating ahead failed; the shaders will be translated while playing instead.'
+            Write-Warning 'Não foi possível preparar os shaders com antecedência; eles serão preparados durante o jogo.'
         }
     } else {
-        Write-Warning "No shaders.rpf in ${Game}: the shaders will be translated while playing."
+        Write-Warning "O arquivo shaders.rpf não foi encontrado em ${Game}: os shaders serão traduzidos durante o jogo."
     }
 }
 # (27/11) Effects made on the loading side, never while playing: every pipeline the title created in earlier runs
@@ -428,42 +428,42 @@ if ($warmNeeded -and $menuAction) {
     if (-not (Show-KlbfPrepare $Victory $rpf $book -NoTranslate)) { & $PSCommandPath -Setup -Cancelled @passOn; exit $LASTEXITCODE }
     Set-KlbfWarmed $Cache
 } elseif ($warmNeeded) {
-    Write-Host 'Making the effects of earlier runs ahead, so they do not compile while playing (only new ones; resumes where it stopped)...'
+        Write-Host 'Preparando antecipadamente os efeitos de execuções anteriores para evitar compilação durante o jogo (somente os novos; continua de onde parou)...'
     & $Victory warm
-    if ($LASTEXITCODE -ne 0) { Write-Warning 'Making effects ahead stopped early; the rest are made while playing.' } else { Set-KlbfWarmed $Cache }
+    if ($LASTEXITCODE -ne 0) { Write-Warning 'A preparação antecipada dos efeitos foi interrompida; os demais serão preparados durante o jogo.' } else { Set-KlbfWarmed $Cache }
 }
 if ($OnlyPrecompile) { exit 0 }
 # (27/11, owner) Never a game on shaders not prepared for this build (-SkipShaderCheck, a developer switch the
 # window never gives, starts it anyway).
 $have = if (Test-Path -LiteralPath $mark) { Get-Content -LiteralPath $mark -TotalCount 1 } else { '' }
 if ($have -ne $stamp -and -not $SkipShaderCheck) {
-    throw "The game's shaders are not prepared for this build: the game was not started. Start KLBF Lab again and let the preparation finish$(if (-not (Test-Path -LiteralPath $rpf -PathType Leaf)) { " (no shaders.rpf in the game folder)" })."
+    throw "Os shaders do jogo ainda não foram preparados para esta versão; o jogo não foi iniciado. Abra o Neves Launcher Lite novamente e aguarde a conclusão da preparação$(if (-not (Test-Path -LiteralPath $rpf -PathType Leaf)) { ' (o arquivo shaders.rpf não está na pasta do jogo)' })."
 }
 # (27/11) The bench starts only on a ready cache: the shaders translated for this build, and the effects made by
 # about ten minutes of play (otherwise they compile during the run and the figures are not comparable).
 if ($Bench) {
     $have = if (Test-Path -LiteralPath $mark) { Get-Content -LiteralPath $mark -TotalCount 1 } else { '' }
     if ($have -ne $stamp) {
-        throw 'KLBF Lab Bench: the game''s shaders are not translated for this build yet. Start once without -Bench (the launcher translates them, a few minutes), then run the bench.'
+        throw 'Teste de desempenho Neves Launcher Lite: os shaders do jogo ainda não estão preparados para esta versão. Inicie uma vez sem -Bench (o launcher fará a preparação, que pode levar alguns minutos) e depois execute o teste.'
     }
     $early = Join-Path $Cache 'pipelines\early-pipelines.txt'
     $made = if (Test-Path -LiteralPath $early) { @(Get-Content -LiteralPath $early).Count } else { 0 }
     if ($made -lt 1000) {
-        throw "KLBF Lab Bench: only $made effects are built so far. Play about 10 minutes first (same build, without -Bench) so they are made before the bench; it does not start until then."
+        throw "Teste de desempenho Neves Launcher Lite: apenas $made efeitos foram compilados até agora. Jogue por cerca de 10 minutos primeiro (na mesma versão e sem -Bench) para compilá-los. O teste só começará depois disso."
     }
-    Write-Host "KLBF Lab Bench: cache ready ($made effects built, shaders translated)."
+    Write-Host "Teste de desempenho Neves Launcher Lite: cache pronto ($made efeitos compilados e shaders traduzidos)."
 }
 
 # (27/11) Every save backed up before the game starts (KLBF-Lab\save-backups, the last 10 kept)
 if (-not $benchLabel) { try {
     $savedZip = Backup-KlbfSaves (Get-KlbfSavesRoot $Data)
-    if ($savedZip) { Write-Host "Saves backed up: $savedZip" }
-} catch { Write-Warning "Saves not backed up: $_" } }
-Write-Host ("KLBF Lab, Profile {0}, {1} build, ray tracing {2}, memory hooks {3}" -f $(if ($Fsr) { 'S' } else { 'X' }), $Build, $(if ($RayTracing) { 'on' } else { 'off' }), $(if ($Hooks -and -not $NoHooks) { 'on' } else { 'off' }))
-if ($FsrX) { Write-Host "AMD FSR (Profile X): $FsrQuality, output $(if ($Output) { $Output } else { 'the title''s' })" }
-if ($FrameGen) { Write-Host 'AMD frame generation: on (two frames shown per real one; more latency at a low base frame rate)' }
-Write-Host "Cache: $Cache"
-Write-Host "Saves: $Data"
+    if ($savedZip) { Write-Host "Cópia de segurança dos salvamentos criada: $savedZip" }
+} catch { Write-Warning "Não foi possível criar uma cópia de segurança dos salvamentos: $_" } }
+Write-Host ("Neves Launcher Lite, Perfil {0}, compilação {1}, ray tracing {2}, ganchos de memória {3}" -f $(if ($Fsr) { 'S' } else { 'X' }), $Build, $(if ($RayTracing) { 'ativado' } else { 'desativado' }), $(if ($Hooks -and -not $NoHooks) { 'ativados' } else { 'desativados' }))
+if ($FsrX) { Write-Host "AMD FSR (Perfil X): $FsrQuality, resolução de saída $(if ($Output) { $Output } else { 'definida pelo jogo' })" }
+if ($FrameGen) { Write-Host 'Geração de quadros AMD: ativada (dois quadros exibidos para cada quadro real; pode aumentar a latência quando a taxa de quadros base é baixa)' }
+Write-Host "Cache de shaders: $Cache"
+Write-Host "Salvamentos: $Data"
 # -Fsr (KLBF Lab): Profile S, whose title upscales with FSR 4, the calls going to the PC's FSR DLL
 # (VICTORY_FSR_DLL, in -FfxDir).
 # (27/11) The game window takes the keyboard at once (F8, F10, F11, Alt+F4 without a click first)
@@ -473,7 +473,7 @@ $null = Grant-KlbfForeground
 $runArgs = @('run', $exe, '--execute')
 if ($Fsr) {
     $fsrDll = Join-Path $FfxDir 'amd_fidelityfx_upscaler_dx12.dll'
-    if (-not (Test-Path -LiteralPath $fsrDll)) { throw "AMD FSR not found: $fsrDll (use -FfxDir)" }
+    if (-not (Test-Path -LiteralPath $fsrDll)) { throw "AMD FSR não encontrado: $fsrDll (use -FfxDir para informar a pasta)" }
     $env:VICTORY_FSR_DLL = $fsrDll
     $runArgs += '--console', 'series-s'
 }

@@ -27,7 +27,7 @@ O KLBF Lab é uma camada de compatibilidade para executar no Windows a versão X
 - Perfis Series X e Series S, upscaling, resolução, monitor e modo de janela.
 - Geração de quadros quando compatível com a configuração escolhida.
 - Controles por teclado e mouse junto com controle.
-- Gerenciamento de saves, cópias de segurança e benchmark integrado.
+- Gerenciamento de salvamentos, cópias de segurança e teste de desempenho integrado.
 - Caches locais para reduzir o trabalho de preparação em inicializações futuras.
 
 Os nomes de opções avançadas e variáveis de ambiente permanecem em inglês para coincidir com os comandos e registros do programa.

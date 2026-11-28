@@ -366,8 +366,8 @@ impl Shown {
             r => format!("{name} {} \u{2192} {out}", rows(r)),
         };
         match self.upscaler {
-            Upscaler::Native => format!("Native {out}"),
-            Upscaler::Title => from("Title upscaler"),
+            Upscaler::Native => format!("Nativo {out}"),
+            Upscaler::Title => from("Redimensionador do jogo"),
             Upscaler::Fsr => {
                 // "FSR 4"; below 4, major.minor ("FSR 3.1": the provider the DLL picks outside RDNA 4)
                 let mut parts = self.fsr.split('.');
@@ -378,7 +378,11 @@ impl Shown {
                     _ => "FSR".into(),
                 };
                 match self.preset() {
-                    Some("Native AA") => format!("{name} Native AA {out}"),
+                    Some("Native AA") => format!("{name} antisserrilhamento nativo {out}"),
+                    Some("Quality") => from(&format!("{name} Qualidade")),
+                    Some("Balanced") => from(&format!("{name} Equilibrado")),
+                    Some("Performance") => from(&format!("{name} Desempenho")),
+                    Some("Ultra Performance") => from(&format!("{name} Desempenho ultra")),
                     Some(p) => from(&format!("{name} {p}")),
                     None => from(&name),
                 }
@@ -393,22 +397,22 @@ impl Shown {
     /// "frame generation x2 (FG3)", "frame generation off".
     fn fg_line(&self) -> String {
         match (self.fg, self.fg_kind) {
-            (false, _) => "frame generation off".into(),
-            (true, 0) => "frame generation x2".into(),
-            (true, k) => format!("frame generation x2 (FG{k})"),
+            (false, _) => "geração de quadros desativada".into(),
+            (true, 0) => "geração de quadros x2".into(),
+            (true, k) => format!("geração de quadros x2 (FG{k})"),
         }
     }
 
     /// "frame generation x2 (FG4) · screen 2560x1440".
     fn extras(&self) -> String {
         let fg = self.fg_line();
-        if self.screen[1] == 0 { fg } else { format!("{fg} \u{b7} screen {}", wxh(self.screen)) }
+        if self.screen[1] == 0 { fg } else { format!("{fg} \u{b7} monitor {}", wxh(self.screen)) }
     }
 }
 
 /// "Profile S" or "Profile X" (27/11: no console brand on screen).
 fn profile_name() -> &'static str {
-    if profile() == "S" { "Profile S" } else { "Profile X" }
+    if profile() == "S" { "Perfil S" } else { "Perfil X" }
 }
 
 /// The title's own upscaler's scale: Series X's `KLBF_X_RENDER_SCALE` (victory-loader's
@@ -559,7 +563,7 @@ fn fg_fps(fg: bool, fps: f64, measured: f64) -> f64 {
 }
 
 /// (27/11) The caption's end when another launcher started the game (no `KLBF_LAUNCHER`).
-const NOT_OURS: &str = " | Full settings: github.com/PastiiJay/klbf-lab";
+const NOT_OURS: &str = " | Configurações completas: github.com/euvictormonte/neveslauncherlite";
 
 /// [`caption`]'s text; `tail`: put at its very end ([`NOT_OURS`] or empty); `shown_fps`: [`fg_fps`]'s measured; `mem`: card memory used and installed, the
 /// process's working set, the card's memory in system RAM (0: not known), bytes. No screen size (on the card).
@@ -572,23 +576,23 @@ fn caption_text(fps: f64, low1: f64, draws: f64, profile: &str, s: &Shown, shown
     let head = if fg > 0.0 {
         format!("{fg:.0} FPS ({kind}base {fps:.0})")
     } else if s.fg && s.fg_paused {
-        format!("{fps:.0} FPS (FG paused)")
+        format!("{fps:.0} FPS (FG pausada)")
     } else {
         format!("{fps:.0} FPS")
     };
     let mut parts = vec!["Neves Launcher Lite".to_owned(), head];
     if low1 > 0.0 {
-        parts.push(format!("1% {low1:.0}"));
+        parts.push(format!("mín. 1% {low1:.0}"));
     }
-    parts.push(if fps > 0.0 { format!("{:.0} ms", 1000.0 / fps) } else { "\u{2013} ms".into() });
+    parts.push(if fps > 0.0 { format!("{:.0} ms/quadro", 1000.0 / fps) } else { "\u{2013} ms/quadro".into() });
     if draws >= 1000.0 {
-        parts.push(format!("{:.1}k draws", draws / 1000.0));
+        parts.push(format!("{:.1} mil chamadas", draws / 1000.0));
     } else if draws > 0.0 {
-        parts.push(format!("{draws:.0} draws"));
+        parts.push(format!("{draws:.0} chamadas"));
     }
     let label = s.label_in(true);
     if !label.is_empty() {
-        parts.push(format!("{profile} {label}"));
+        parts.push(format!("Perfil {profile} {label}"));
     }
     if mem[1] > 0 {
         parts.push(format!("VRAM {:.1}/{} GB", mem[0] as f64 / GB, marketed_gb(mem[1] as f64)));
@@ -599,7 +603,7 @@ fn caption_text(fps: f64, low1: f64, draws: f64, profile: &str, s: &Shown, shown
     if mem[2] > 0 {
         parts.push(format!("RAM {:.1} GB", ram + shared));
         if mem[3] > 0 {
-            detail = format!(" ({ram:.1} + {shared:.1} shared)");
+            detail = format!(" ({ram:.1} + {shared:.1} compartilhados)");
         }
     }
     // The title's window is ANSI: "→" showed as "?" there (27/11), so the caption says "->".
@@ -684,7 +688,7 @@ pub(crate) fn low_pct_fps(sorted_asc: &[f64], pct: f64) -> f64 {
 fn outside_repo(dir: &std::path::Path) -> Result<(), String> {
     let dir = std::path::absolute(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     match dir.ancestors().find(|a| a.join(".victory-root").is_file()) {
-        Some(root) => Err(format!("refusing to write benchmark output {} inside repository {}", dir.display(), root.display())),
+        Some(root) => Err(format!("não foi possível salvar resultados do teste dentro do repositório {} ({})", root.display(), dir.display())),
         None => Ok(()),
     }
 }
@@ -844,6 +848,13 @@ impl Stamp {
             Stamp::Invalid => "INVALID",
         }
     }
+    fn word_pt(self) -> &'static str {
+        match self {
+            Stamp::Certified => "APROVADO",
+            Stamp::Partial => "PARCIAL",
+            Stamp::Invalid => "INVÁLIDO",
+        }
+    }
     fn colour(self) -> [u8; 3] {
         match self {
             Stamp::Certified => RED,
@@ -863,21 +874,21 @@ fn mmss(d: Duration) -> String {
 /// Input cannot change the run: it is kept from the game.
 fn verdict(early: bool, elapsed: Duration, s: &Summary, black: u64, removed: bool) -> (Stamp, String) {
     if removed {
-        return (Stamp::Invalid, "device removed".into());
+        return (Stamp::Invalid, "dispositivo desconectado".into());
     }
     if early {
-        return (Stamp::Partial, format!("PARTIAL {} / {} \u{2013} not comparable", mmss(elapsed), target()));
+        return (Stamp::Partial, format!("PARCIAL {} / {} \u{2013} resultado não comparável", mmss(elapsed), target()));
     }
     if s.frames < 300 {
-        return (Stamp::Invalid, "too few frames".into());
+        return (Stamp::Invalid, "poucos quadros medidos".into());
     }
     if black * 100 > s.frames as u64 {
-        return (Stamp::Invalid, "black frames over 1 %".into());
+        return (Stamp::Invalid, "mais de 1% de quadros pretos".into());
     }
     if s.longest_ms >= 10_000.0 {
-        return (Stamp::Invalid, "a stall of 10 s or more".into());
+        return (Stamp::Invalid, "travamento de 10 s ou mais".into());
     }
-    (Stamp::Certified, format!("{} complete \u{b7} no input", target()))
+    (Stamp::Certified, format!("{} concluídos \u{b7} sem interferência", target()))
 }
 
 /// The machine, read once when the window is up.
@@ -962,8 +973,8 @@ impl Launch {
     }
 
     fn advanced(&self) -> String {
-        let w = |b: bool| if b { "on" } else { "off" };
-        format!("memory hooks {} \u{b7} texture trim {}", w(self.hooks), w(self.tex_trim))
+        let w = |b: bool| if b { "ativados" } else { "desativados" };
+        format!("recursos de memória {} \u{b7} limpeza de texturas {}", w(self.hooks), w(self.tex_trim))
     }
 }
 
@@ -1012,8 +1023,9 @@ impl Settings {
     /// "Profile X · FSR 4 Quality 960p → 1440p" (the upscaler alone before anything was presented).
     fn display(&self) -> String {
         let label = self.shown.label();
-        let series = if self.profile == "S" { "Profile S" } else { "Profile X" };
-        format!("{series} \u{b7} {}", if label.is_empty() { self.upscaler } else { &label })
+        let series = if self.profile == "S" { "Perfil S" } else { "Perfil X" };
+        let upscaler = if self.upscaler == "none" { "Nativo" } else { self.upscaler };
+        format!("{series} \u{b7} {}", if label.is_empty() { upscaler } else { &label })
     }
 
     /// (27/11) The launcher's settings, one line each: "FSR 4.1.2 · frame generation x2", "borderless
@@ -1021,18 +1033,19 @@ impl Settings {
     fn launch_lines(&self) -> Vec<String> {
         let l = &self.launch;
         let fg = self.shown.fg_line();
-        let fsr = if self.shown.upscaler == Upscaler::Fsr && !self.shown.fsr.is_empty() { format!("FSR {} \u{b7} ", self.shown.fsr) } else { String::new() };
-        let screen = if self.shown.screen[1] == 0 { String::new() } else { format!(" \u{b7} screen {}", wxh(self.shown.screen)) };
-        let mut v = vec![format!("{fsr}{fg}"), format!("{}{screen}", l.display), l.advanced()];
+        let fsr = if self.shown.upscaler == Upscaler::Fsr && !self.shown.fsr.is_empty() { format!("AMD FSR {} \u{b7} ", self.shown.fsr) } else { String::new() };
+        let screen = if self.shown.screen[1] == 0 { String::new() } else { format!(" \u{b7} monitor {}", wxh(self.shown.screen)) };
+        let display = match l.display { "window" => "em janela", "borderless fullscreen" => "tela cheia sem bordas", other => other };
+        let mut v = vec![format!("{fsr}{fg}"), format!("{display}{screen}"), l.advanced()];
         if !l.exp.is_empty() {
-            v.push(format!("exp: {}", l.exp.join(", ")));
+            v.push(format!("experimental: {}", l.exp.join(", ")));
         }
         v
     }
 
     /// The card's short block (the experimental switches' line wrapped when drawn).
     fn lines(&self) -> Vec<String> {
-        let textures = if self.texture_max_dim > 0 { format!("textures \u{2264} {} px", self.texture_max_dim) } else { "textures uncapped".into() };
+        let textures = if self.texture_max_dim > 0 { format!("texturas \u{2264} {} px", self.texture_max_dim) } else { "texturas sem limite".into() };
         let known = self.launch.known();
         let mut v = vec![self.display()];
         if known {
@@ -1042,15 +1055,15 @@ impl Settings {
             if !known {
                 v.push(self.shown.extras());
             }
-            v.push(format!("{:.0} draws/frame \u{b7} dropped: not measured", self.draws_per_frame));
+            v.push(format!("{:.0} chamadas/quadro \u{b7} descartes: não medidos", self.draws_per_frame));
             if !known {
-                v.push("texture cap, pipelines skipped / denied: not measured".into());
+                v.push("limite de texturas e pipelines ignorados/recusados: não medidos".into());
             }
             return v;
         }
         v.push(if known { textures } else { format!("{textures} \u{b7} {}", self.shown.extras()) });
-        v.push(format!("{:.0} draws/frame \u{b7} {:.1} % dropped", self.draws_per_frame, self.dropped_pct));
-        v.push(format!("pipelines: {} skipped \u{b7} {} denied", self.skipped, self.denied));
+        v.push(format!("{:.0} chamadas/quadro \u{b7} {:.1}% descartadas", self.draws_per_frame, self.dropped_pct));
+        v.push(format!("pipelines: {} ignorados \u{b7} {} recusados", self.skipped, self.denied));
         v
     }
 
@@ -1060,17 +1073,17 @@ impl Settings {
     }
 
     fn line_base(&self) -> String {
-        let textures = if self.texture_max_dim > 0 { format!("textures \u{2264} {} px", self.texture_max_dim) } else { "textures uncapped".into() };
+        let textures = if self.texture_max_dim > 0 { format!("texturas \u{2264} {} px", self.texture_max_dim) } else { "texturas sem limite".into() };
         if !TREE_COUNTS {
             return format!(
-                "{} \u{b7} {} \u{b7} {:.0} draws/frame \u{b7} dropped, skipped, denied and texture cap not measured by this build",
+                "{} \u{b7} {} \u{b7} {:.0} chamadas/quadro \u{b7} descartes, itens ignorados/recusados e limite de texturas não medidos nesta versão",
                 self.display(),
                 self.shown.extras(),
                 self.draws_per_frame
             );
         }
         format!(
-            "{} \u{b7} {} \u{b7} {textures} \u{b7} {:.0} draws/frame \u{b7} {:.1} % dropped \u{b7} {} skipped \u{b7} {} denied",
+            "{} \u{b7} {} \u{b7} {textures} \u{b7} {:.0} chamadas/quadro \u{b7} {:.1}% descartadas \u{b7} {} ignorados \u{b7} {} recusados",
             self.display(),
             self.shown.extras(),
             self.draws_per_frame,
@@ -1117,9 +1130,9 @@ struct Card {
 /// "avg 30.2 FPS (base 16.0), 1% low 10.8 (base 5.4)".
 fn share_fps(set: &Settings, s: &Summary) -> String {
     if set.fg_fps(s.avg) > 0.0 {
-        format!("avg {:.1} FPS (base {:.1}), 1% low {:.1} (base {:.1})", set.fg_fps(s.avg), s.avg, set.fg_fps(s.low1), s.low1)
+        format!("média {:.1} FPS (base {:.1}), mínimo de 1% {:.1} (base {:.1})", set.fg_fps(s.avg), s.avg, set.fg_fps(s.low1), s.low1)
     } else {
-        format!("avg {:.1} fps, 1% low {:.1}", s.avg, s.low1)
+        format!("média {:.1} FPS, mínimo de 1% {:.1} FPS", s.avg, s.low1)
     }
 }
 
@@ -1160,7 +1173,7 @@ fn place_note(raw: &str) -> String {
 fn player() -> String {
     let p: String = std::env::var("KLBF_BENCH_PLAYER").unwrap_or_default().chars().filter(|c| !c.is_control()).take(32).collect();
     let p = p.trim();
-    if p.is_empty() { "anonymous".into() } else { p.into() }
+    if p.is_empty() { "anônimo".into() } else { p.into() }
 }
 
 /// Freezes the measurement once, writes the results and puts the card up.
@@ -1184,7 +1197,7 @@ fn finish(early: Option<&'static str>) {
     let now = counters();
     let set = Settings::read(s.frames, now[2].saturating_sub(base[2]), now[3].saturating_sub(base[3]));
     let t = local_time();
-    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const MONTHS: [&str; 12] = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
     let month = MONTHS[usize::from(t.wMonth.clamp(1, 12)) - 1];
     let declared = if PROJECT_SOURCE == "declared" { " (declared)" } else { "" };
     let mut card = Card {
@@ -1221,33 +1234,33 @@ fn finish(early: Option<&'static str>) {
         vram,
         ram: ram_bytes(),
         peaks: (peak_ram, peak_vram),
-        why: early.unwrap_or("the full time reached"),
+        why: early.map_or("tempo encerrado", |_| "encerrado antecipadamente"),
     };
     let busy = [0, 1].map(|i| crate::host::CARD_BUSY_US[i].load(Ordering::Relaxed).saturating_sub(BUSY_BASE[i].load(Ordering::Relaxed)));
     const GB: f64 = 1024.0 * 1024.0 * 1024.0;
     card.used = format!(
-        "peak RAM {:.1} GB \u{b7} peak VRAM {:.1} / {} GB{}",
+        "pico de RAM {:.1} GB \u{b7} pico de VRAM {:.1} / {} GB{}",
         peak_ram as f64 / GB,
         peak_vram as f64 / GB,
         marketed_gb(card.sys.vram_gb * GB),
-        if busy[1] > 0 { format!(" \u{b7} card busy {:.0} %", 100.0 * busy[0] as f64 / busy[1] as f64) } else { String::new() }
+        if busy[1] > 0 { format!(" \u{b7} uso da placa {:.0} %", 100.0 * busy[0] as f64 / busy[1] as f64) } else { String::new() }
     );
     let mut doc = result_json(&card, &extra, &window_fps(&ms));
     card.serial = serial(&doc);
     card.share = format!(
-        "[KLBF Lab Bench {}] {PROJECT}@{SHA} | {} | {} | {} | {} | {}",
+        "[Neves Launcher Lite — teste BM-v1 {}] {PROJECT}@{SHA} | {} | {} | {} | {} | {}",
         id(),
         short_gpu(&card.sys.gpu),
         short_cpu(&card.sys.cpu),
         share_fps(&card.set, &s),
-        stamp.word(),
+        stamp.word_pt(),
         card.serial
     );
     if !card.place.is_empty() {
-        card.share.push_str(&format!(" | where: {}", card.place));
+        card.share.push_str(&format!(" | local: {}", card.place));
     }
     if !card.save_id.is_empty() {
-        card.share.push_str(&format!(" | save ID {}", card.save_id));
+        card.share.push_str(&format!(" | ID do salvamento {}", card.save_id));
     }
     // Local date and time first, so the results sort and never overwrite each other.
     card.file_stem = format!("KLBF-Bench-{}-{:04}{:02}{:02}-{:02}{:02}-{}", id(), t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, card.serial);
@@ -1544,48 +1557,48 @@ fn size_or_null(s: [u32; 2]) -> J {
 fn write_results(c: &Card, x: &Extra, json: &str) {
     let s = &c.s;
     let text = [
-        format!("KLBF Lab Bench {}", id()),
-        format!("Result:     {} \u{2013} {}", c.stamp.word(), c.reason),
-        format!("Serial:     {}", c.serial),
-        format!("Date:       {}", c.date_iso),
-        format!("From:       {} \u{b7} player: {}{}", c.from, c.player, if c.save.is_empty() { String::new() } else { format!(" \u{b7} save {}", c.save) }),
-        format!("Machine:    {}", c.sys.line()),
-        format!("Settings:   {}", c.set.line()),
-        format!("Duration:   {} / {} ({})", mmss(c.elapsed), target(), x.why),
+        format!("Teste de desempenho Neves Launcher Lite {}", id()),
+        format!("Resultado:  {} \u{2013} {}", c.stamp.word_pt(), c.reason),
+        format!("Identificação: {}", c.serial),
+        format!("Data:       {}", c.date_iso),
+        format!("Projeto:    {} \u{b7} jogador: {}{}", c.from, c.player, if c.save.is_empty() { String::new() } else { format!(" \u{b7} salvamento {}", c.save) }),
+        format!("Computador: {}", c.sys.line()),
+        format!("Configuração: {}", c.set.line()),
+        format!("Duração:    {} / {} ({})", mmss(c.elapsed), target(), x.why),
         format!(
-            "FPS:        {}avg {:.1} \u{b7} median {:.1} \u{b7} 1% low {:.1} \u{b7} 5% low {:.1} \u{b7} min {:.1} \u{b7} max {:.1} (1 s windows){}",
-            if c.set.fg_fps(s.avg) > 0.0 { "base (real frames): " } else { "" },
+            "FPS:        {}média {:.1} \u{b7} mediana {:.1} \u{b7} mínimo de 1% {:.1} \u{b7} mínimo de 5% {:.1} \u{b7} mínimo {:.1} \u{b7} máximo {:.1} (intervalos de 1 s){}",
+            if c.set.fg_fps(s.avg) > 0.0 { "base (quadros reais): " } else { "" },
             s.avg, s.median, s.low1, s.low5, s.min, s.max,
             match c.set.fg_fps(s.avg) {
                 fg if fg > 0.0 => {
                     let f = |v: f64| c.set.fg_fps(v);
                     format!(
-                        "\r\nFPS shown:  avg {fg:.1} \u{b7} median {:.1} \u{b7} 1% low {:.1} \u{b7} 5% low {:.1} \u{b7} min {:.1} \u{b7} max {:.1} (frame generation, as on the card)",
+                        "\r\nFPS exibidos: média {fg:.1} \u{b7} mediana {:.1} \u{b7} mínimo de 1% {:.1} \u{b7} mínimo de 5% {:.1} \u{b7} mínimo {:.1} \u{b7} máximo {:.1} (com geração de quadros)",
                         f(s.median), f(s.low1), f(s.low5), f(s.min), f(s.max)
                     )
                 }
                 _ => String::new(),
             }
         ),
-        format!("Time >= 12 fps: {:.1} %", s.pct12),
-        format!("Freezes (>200 ms): {} (longest frame {:.0} ms)", s.freezes, s.longest_ms),
-        format!("Black frames: {} (fades left out: {}) \u{b7} device removed: {}", x.black, x.fade, if x.removed { "yes" } else { "no" }),
-        format!("Inputs blocked: {}", c.blocked),
-        format!("Compiled during the run: {} shaders, {} pipelines", x.compiled[0], x.compiled[1]),
-        format!("At the end: VRAM {:.0} MB of {} GB \u{b7} RAM {:.0} MB", x.vram.0 as f64 / MB, marketed_gb(c.sys.vram_gb * 1024.0 * MB), x.ram as f64 / MB),
-        format!("Peaks during the run: RAM {:.0} MB \u{b7} VRAM {:.0} MB", x.peaks.0 as f64 / MB, x.peaks.1 as f64 / MB),
+        format!("Tempo a pelo menos 12 FPS: {:.1} %", s.pct12),
+        format!("Travamentos (>200 ms): {} (quadro mais longo: {:.0} ms)", s.freezes, s.longest_ms),
+        format!("Quadros pretos: {} (transições ignoradas: {}) \u{b7} dispositivo desconectado: {}", x.black, x.fade, if x.removed { "sim" } else { "não" }),
+        format!("Entradas bloqueadas: {}", c.blocked),
+        format!("Compilados durante o teste: {} shaders, {} pipelines", x.compiled[0], x.compiled[1]),
+        format!("Ao final: VRAM {:.0} MB de {} GB \u{b7} RAM {:.0} MB", x.vram.0 as f64 / MB, marketed_gb(c.sys.vram_gb * 1024.0 * MB), x.ram as f64 / MB),
+        format!("Picos durante o teste: RAM {:.0} MB \u{b7} VRAM {:.0} MB", x.peaks.0 as f64 / MB, x.peaks.1 as f64 / MB),
         String::new(),
-        "Share:".into(),
+        "Texto para compartilhar:".into(),
         c.share.clone(),
         String::new(),
     ]
     .join("\r\n");
     let Some(dir) = results_dir() else {
-        tracing::warn!("KLBF Lab Bench: no folder for the results");
+        tracing::warn!("Teste de desempenho Neves Launcher Lite: pasta de resultados não encontrada");
         return;
     };
     if let Err(e) = outside_repo(&dir) {
-        tracing::warn!(error = %e, "KLBF Lab Bench: results not written");
+        tracing::warn!(error = %e, "Teste de desempenho Neves Launcher Lite: os resultados não foram salvos");
         return;
     }
     let stem = dir.join(&c.file_stem);
@@ -1597,10 +1610,10 @@ fn write_results(c: &Card, x: &Extra, json: &str) {
     match written {
         Ok(()) => {
             let path = stem.with_extension("png");
-            tracing::info!(path = %path.display(), share = %c.share, "KLBF Lab Bench: results saved");
-            println!("KLBF Lab Bench {} saved: {}\n{}", id(), path.display(), c.share);
+            tracing::info!(path = %path.display(), share = %c.share, "Teste de desempenho Neves Launcher Lite: resultados salvos");
+            println!("Teste de desempenho Neves Launcher Lite {} salvo em: {}\n{}", id(), path.display(), c.share);
         }
-        Err(e) => tracing::warn!(error = %e, dir = %dir.display(), "KLBF Lab Bench: results not written"),
+        Err(e) => tracing::warn!(error = %e, dir = %dir.display(), "Teste de desempenho Neves Launcher Lite: os resultados não foram salvos"),
     }
 }
 
@@ -1874,8 +1887,8 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: usize, lp: isize) -> is
 /// The corner label during the run: text only, no figures, so it cannot sway the run.
 fn label_text(started: Option<Duration>) -> String {
     match started {
-        None => "Neves Launcher Lite Benchmark \u{b7} aguardando o jogo".into(),
-        Some(d) => format!("Neves Launcher Lite Benchmark \u{b7} em andamento {} / {}", mmss(d.min(run_for())), target()),
+        None => "Neves Launcher Lite | teste de desempenho \u{b7} aguardando o jogo".into(),
+        Some(d) => format!("Neves Launcher Lite | teste de desempenho \u{b7} em andamento {} / {}", mmss(d.min(run_for())), target()),
     }
 }
 
@@ -1883,8 +1896,8 @@ fn label_text(started: Option<Duration>) -> String {
 /// the title shows in the taskbar and on the window's own frame).
 fn title_text(started: Option<Duration>) -> String {
     match started {
-        None => "Neves Launcher Lite Benchmark | aguardando o jogo".into(),
-        Some(d) => format!("Neves Launcher Lite Benchmark | Tempo {} / {}", mmss(d.min(run_for())), target()),
+        None => "Neves Launcher Lite | teste de desempenho | aguardando o jogo".into(),
+        Some(d) => format!("Neves Launcher Lite | teste de desempenho | tempo {} / {}", mmss(d.min(run_for())), target()),
     }
 }
 
@@ -2017,7 +2030,7 @@ fn thread(game: HWND, adapter: Option<IDXGIAdapter3>) {
                 shown_secs = left;
                 let Some(base) = cache.as_ref() else { continue };
                 let mut bm = Bitmap { w: base.w, h: base.h, px: base.px.clone() };
-                footer(&mut bm, &format!("Any key or button closes \u{b7} {left} s"), copied);
+                footer(&mut bm, &format!("Pressione qualquer tecla ou botão para fechar \u{b7} {left} s"), copied);
                 present(window, &bm, origin);
                 SetWindowPos(window, HWND_TOPMOST, origin.x, origin.y, bm.w as i32, bm.h as i32, SWP_NOACTIVATE | SWP_SHOWWINDOW);
                 continue;
@@ -2228,8 +2241,8 @@ fn hex(c: u32) -> [u8; 3] {
     [(c >> 16) as u8, (c >> 8) as u8, c as u8]
 }
 
-const INK: u32 = 0x10191f;
-const SOFT: u32 = 0x52717d;
+const INK: u32 = 0xe8f7fb;
+const SOFT: u32 = 0x82afc0;
 const RED: [u8; 3] = [0x1c, 0xc8, 0xff];
 const BACKDROP: [u8; 3] = [0x10, 0x19, 0x1f];
 
@@ -2360,7 +2373,7 @@ fn footer(bm: &mut Bitmap, s: &str, copied: bool) {
     let y = (bm.h as f32 / 2.0 + 330.0 * k).min(bm.h as f32 - lines * m.h as f32 - 2.0);
     paint(bm, &m, ((bm.w as f32 - m.adv) / 2.0) as i32, y as i32, 255, [200, 186, 210]);
     if copied {
-        let c = text(UI, 14.0 * k, 0.0, "Share line copied \u{2014} paste it with your card");
+        let c = text(UI, 14.0 * k, 0.0, "Texto para compartilhar copiado \u{2014} envie junto com o resultado");
         paint(bm, &c, ((bm.w as f32 - c.adv) / 2.0) as i32, (y + m.h as f32) as i32, 255, [200, 186, 210]);
     }
 }
@@ -2462,11 +2475,11 @@ fn render_card_boxes(c: &Card, w: usize, h: usize, framed: bool) -> (Bitmap, Vec
     let mut pen = Pen { bm: &mut bm, ox, oy, k, boxes: Vec::new() };
     let ink = hex(INK);
     // The player's note of where, else the bench's name: never a fixed scene name.
-    let title = if c.place.is_empty() { format!("Neves Launcher Lite Benchmark {}", id()) } else { c.place.clone() };
+    let title = if c.place.is_empty() { format!("Neves Launcher Lite \u{b7} teste {}", id()) } else { c.place.clone() };
     pen.text(GEORGIA_BOLD, 26.0, &title, 255.0, 279.0, true, 370.0, ink);
-    let save = if c.save.is_empty() { String::new() } else { format!("save {} \u{b7} ", c.save) };
-    let save = if c.save_id.is_empty() { save } else { format!("{save}Save ID {} \u{b7} ", c.save_id) };
-    pen.text(GEORGIA, 18.0, &format!("{save}{} in the world", target()), 255.0, 336.0, true, 370.0, ink);
+    let save = if c.save.is_empty() { String::new() } else { format!("salvamento {} \u{b7} ", c.save) };
+    let save = if c.save_id.is_empty() { save } else { format!("{save}ID {} \u{b7} ", c.save_id) };
+    pen.text(GEORGIA, 18.0, &format!("{save}{} no jogo", target()), 255.0, 336.0, true, 370.0, ink);
     // Left: the date and how it ended.
     pen.text(GEORGIA, 18.0, &format!("{} \u{b7} {}", c.date, c.reason), 255.0, 394.0, true, 370.0, ink);
     // Postmark: serial and date at the bottom, inside the ring.
@@ -2474,9 +2487,9 @@ fn render_card_boxes(c: &Card, w: usize, h: usize, framed: bool) -> (Bitmap, Vec
     // The band across the postmark's centre, -14 degrees, see-through.
     let kk = pen.k;
     let (bw, bh) = (196.0 * kk, 38.0 * kk);
-    let mut word = text(ARIAL_BLACK, 22.0 * kk, 3.0 * kk, c.stamp.word());
+    let mut word = text(ARIAL_BLACK, 22.0 * kk, 3.0 * kk, c.stamp.word_pt());
     if word.adv > bw - 16.0 * kk {
-        word = text(ARIAL_BLACK, 22.0 * kk * (bw - 16.0 * kk) / word.adv, 0.0, c.stamp.word());
+        word = text(ARIAL_BLACK, 22.0 * kk * (bw - 16.0 * kk) / word.adv, 0.0, c.stamp.word_pt());
     }
     let mut fill = Mask::new(bw as usize, bh as usize);
     fill.rect(0.0, 0.0, bw, bh);
@@ -2490,7 +2503,7 @@ fn render_card_boxes(c: &Card, w: usize, h: usize, framed: bool) -> (Bitmap, Vec
     letters.blit(&word, ((bw - word.adv) / 2.0) as i32 - 1, ((bh - word.h as f32) / 2.0) as i32);
     let side = (230.0 * kk) as usize;
     let (bx, by) = (pen.x(880.0) - side as f32 / 2.0, pen.y(120.0) - side as f32 / 2.0);
-    for (m, rgb, alpha) in [(&fill, hex(0xfff6ee), 115), (&edge, c.stamp.colour(), 255), (&letters, c.stamp.colour(), 230)] {
+    for (m, rgb, alpha) in [(&fill, hex(0x18272f), 115), (&edge, c.stamp.colour(), 255), (&letters, c.stamp.colour(), 230)] {
         let mut turned = Mask::new(side, side);
         turned.blit_rotated(m, side as f32 / 2.0, side as f32 / 2.0, -14f32.to_radians());
         paint(pen.bm, &turned, bx as i32, by as i32, alpha, rgb);
@@ -2503,13 +2516,13 @@ fn render_card_boxes(c: &Card, w: usize, h: usize, framed: bool) -> (Bitmap, Vec
         pen.text(ARIAL_BOLD, size, line, 600.0, top + 17.0 * i as f32, false, 360.0, ink);
     }
     // The player stays above the rule under it (at 312).
-    let save = if c.save.is_empty() { String::new() } else { format!(" \u{b7} save {}", c.save) };
-    pen.text(ARIAL, 15.0, &format!("player: {}{save}", c.player), 600.0, 300.0, false, 360.0, ink);
+    let save = if c.save.is_empty() { String::new() } else { format!(" \u{b7} salvamento {}", c.save) };
+    pen.text(ARIAL, 15.0, &format!("jogador: {}{save}", c.player), 600.0, 300.0, false, 360.0, ink);
     // The settings: a small block in the left panel, right of the stamp.
     // (27/11) Bottom-anchored (the peaks' line at 572), up to 2 lines for the experimental switches.
     let mut block: Vec<(String, f32)> = Vec::new();
     for line in c.set.lines() {
-        let (parts, size) = if line.starts_with("exp: ") { fit(&pen, ARIAL, 13.0, &line, ", ", 290.0, 2) } else { (vec![line], 13.0) };
+        let (parts, size) = if line.starts_with("experimental: ") { fit(&pen, ARIAL, 13.0, &line, ", ", 290.0, 2) } else { (vec![line], 13.0) };
         let n = parts.len();
         block.extend(parts.into_iter().enumerate().map(|(i, p)| (if i + 1 < n { p + "," } else { p }, size)));
     }
@@ -2542,13 +2555,13 @@ fn render_card_boxes(c: &Card, w: usize, h: usize, framed: bool) -> (Bitmap, Vec
     let cx = 535.0 + 108.0 * 3.0 + 50.0;
     if fg > 0.0 {
         pen.text(IMPACT, 24.0, &format!("{:.0} %", c.s.pct12), cx, 425.0, true, 92.0, ink);
-        pen.text(ARIAL, 11.0, "real frames", cx, 439.0, true, 92.0, hex(SOFT));
+        pen.text(ARIAL, 11.0, "quadros reais", cx, 439.0, true, 92.0, hex(SOFT));
     } else {
         pen.text(IMPACT, 28.0, &format!("{:.0} %", c.s.pct12), cx, 434.0, true, 92.0, ink);
     }
     // Freezes and duration; the machine in bold (wrapped, then shrunk, to fit); the share line.
-    let blocked = if c.blocked > 0 { format!(" \u{b7} {} inputs blocked", c.blocked) } else { String::new() };
-    pen.text(ARIAL, 14.0, &format!("freezes {} \u{b7} {} in the world{blocked}", c.s.freezes, mmss(c.elapsed)), 535.0, 484.0, false, 425.0, ink);
+    let blocked = if c.blocked > 0 { format!(" \u{b7} {} entradas bloqueadas", c.blocked) } else { String::new() };
+    pen.text(ARIAL, 14.0, &format!("travamentos {} \u{b7} {} no jogo{blocked}", c.s.freezes, mmss(c.elapsed)), 535.0, 484.0, false, 425.0, ink);
     let mut y = 484.0;
     let (machine, size) = fit(&pen, ARIAL_BOLD, 14.0, &c.sys.line(), " \u{b7} ", 425.0, 3);
     for line in &machine {
@@ -2575,7 +2588,7 @@ fn render_card_boxes(c: &Card, w: usize, h: usize, framed: bool) -> (Bitmap, Vec
         pen.text(ARIAL, size, line, 535.0, y, false, 425.0, hex(SOFT));
     }
     // Where the PNG went.
-    pen.text(ARIAL, 11.0, &format!("Saved: {}", c.png_name), 500.0, 621.0, true, 940.0, hex(SOFT));
+    pen.text(ARIAL, 11.0, &format!("Salvo em: {}", c.png_name), 500.0, 621.0, true, 940.0, hex(SOFT));
     let boxes = std::mem::take(&mut pen.boxes);
     (bm, boxes)
 }
@@ -2597,7 +2610,7 @@ pub(crate) fn shot_stats() -> String {
 fn watermark_stats(caption: &str) -> String {
     caption
         .split(" | ")
-        .filter(|f| *f != "KLBF Lab" && !f.starts_with("1% ") && !f.ends_with(" ms") && !f.ends_with(" draws") && !f.starts_with("compiling ") && !f.starts_with("Full settings: "))
+        .filter(|f| *f != "Neves Launcher Lite" && !f.starts_with("mín. 1% ") && !f.ends_with(" ms/quadro") && !f.ends_with(" chamadas") && !f.starts_with("compilando ") && !f.starts_with("Configurações completas: "))
         .map(|f| if f.starts_with("RAM ") { f.split(" (").next().unwrap_or(f) } else { f })
         .collect::<Vec<_>>()
         .join(" \u{b7} ")
@@ -2631,7 +2644,7 @@ pub(crate) fn save_screenshot(w: usize, h: usize, rgb: &[u8], stats: &str) -> Re
     let name = format!("Neves-Launcher-Lite-{:04}-{:02}-{:02}_{:02}-{:02}-{:02}.png", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
     let png = screenshot_png(w, h, rgb, stats);
     // The folder is not named (it holds the user's name; the log is posted).
-    std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(dir.join(&name), png)).map_err(|e| format!("not written to the screenshots folder ({e})"))?;
+    std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(dir.join(&name), png)).map_err(|e| format!("não foi possível salvar na pasta de capturas de tela ({e})"))?;
     Ok(name)
 }
 

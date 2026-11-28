@@ -48,10 +48,10 @@ impl Action {
 
     pub fn label(self) -> &'static str {
         match self {
-            Action::Screenshot => "Screenshot (F8)",
-            Action::Restart => "Restart (F11)",
-            Action::Settings => "Settings (F10)",
-            Action::FrameGen => "Frame generation (F7)",
+            Action::Screenshot => "Captura de tela (F8)",
+            Action::Restart => "Reiniciar (F11)",
+            Action::Settings => "Configurações (F10)",
+            Action::FrameGen => "Geração de quadros (F7)",
         }
     }
 
@@ -109,8 +109,8 @@ pub fn on_message(message: u32, wparam: usize, lparam: isize) -> bool {
 }
 
 /// (27/11) The keys, said at the caption's right; F7 too while frame generation runs.
-const HINTS: &str = "F8 Screenshot \u{b7} F10 Settings \u{b7} F11 Restart";
-const HINTS_FG: &str = "F7 Frame gen \u{b7} F8 Screenshot \u{b7} F10 Settings \u{b7} F11 Restart";
+const HINTS: &str = "F8 Captura de tela \u{b7} F10 Configurações \u{b7} F11 Reiniciar";
+const HINTS_FG: &str = "F7 Geração de quadros \u{b7} F8 Captura de tela \u{b7} F10 Configurações \u{b7} F11 Reiniciar";
 
 fn hints() -> &'static str {
     if crate::framegen::kind() > 0 { HINTS_FG } else { HINTS }
@@ -151,8 +151,8 @@ fn notice_now() -> Option<String> {
 /// What the caption says after F8: "Screenshot saved", or "Screenshot failed: <reason>".
 fn outcome(result: &Result<String, String>) -> String {
     match result {
-        Ok(_) => "Screenshot saved".into(),
-        Err(why) => format!("Screenshot failed: {why}"),
+        Ok(_) => "Captura de tela salva".into(),
+        Err(why) => format!("Falha ao salvar a captura de tela: {why}"),
     }
 }
 
@@ -160,8 +160,8 @@ fn outcome(result: &Result<String, String>) -> String {
 pub(crate) fn report(result: Result<String, String>) {
     match &result {
         // The file's name only in the log (it is posted).
-        Ok(name) => tracing::info!("KLBF Lab: screenshot saved ({name})"),
-        Err(why) => tracing::warn!("KLBF Lab: screenshot failed: {why}"),
+        Ok(name) => tracing::info!("Neves Launcher Lite: captura de tela salva ({name})"),
+        Err(why) => tracing::warn!("Neves Launcher Lite: falha ao salvar a captura de tela: {why}"),
     }
     *NOTICE.lock().unwrap_or_else(|e| e.into_inner()) = Some((outcome(&result), Instant::now()));
 }
@@ -383,7 +383,7 @@ pub(crate) fn read_back(device: &ID3D12Device, list: &ID3D12GraphicsCommandList,
     unsafe {
         device
             .CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_DEST, None, &mut buffer)
-            .map_err(|e| format!("no memory to read the picture ({e})"))?;
+            .map_err(|e| format!("sem memória para ler a imagem ({e})"))?;
         let buffer = buffer.ok_or("no memory to read the picture")?;
         let to = D3D12_TEXTURE_COPY_LOCATION {
             pResource: std::mem::transmute_copy(&buffer),
@@ -410,7 +410,7 @@ pub(crate) fn save(shot: Shot, stats: String) {
         // SAFETY: the copy has finished; the mapping spans the footprint's rows.
         let rgb = unsafe {
             if let Err(e) = buffer.Map(0, None, Some(&mut data)) {
-                return report(Err(format!("the picture could not be read ({e})")));
+                return report(Err(format!("não foi possível ler a imagem ({e})")));
             }
             let rows = std::slice::from_raw_parts(data.cast::<u8>(), f.RowPitch as usize * f.Height as usize);
             let rgb = to_rgb(f.Format, f.Width as usize, f.Height as usize, f.RowPitch as usize, rows);
@@ -418,13 +418,13 @@ pub(crate) fn save(shot: Shot, stats: String) {
             rgb
         };
         let Some(rgb) = rgb else {
-            return report(Err(format!("picture format {} not supported", f.Format.0)));
+            return report(Err(format!("formato de imagem {} não é compatível", f.Format.0)));
         };
         flash();
         report(crate::klbf_bench::save_screenshot(f.Width as usize, f.Height as usize, &rgb, &stats));
     });
     if let Err(e) = spawned {
-        report(Err(format!("no thread to save it ({e})")));
+        report(Err(format!("não foi possível iniciar a gravação da imagem ({e})")));
     }
 }
 

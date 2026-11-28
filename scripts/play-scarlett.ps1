@@ -1,4 +1,4 @@
-# Starts the title in Series X mode with this branch's current settings.
+﻿# Starts the title in Series X mode with this branch's current settings.
 #
 #   .\scripts\play-scarlett.ps1 -Game 'D:\Games\MyDump'
 #
