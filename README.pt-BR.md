@@ -15,7 +15,7 @@ Você vai precisar de um computador com Windows 10 ou 11 de 64 bits, conexão co
 
 ### 2. Baixe o projeto e compile
 
-Baixe o projeto pelo [repositório Neves Launcher Lite](https://github.com/euvictormonte/neveslauncherlite): clique no botão verde **Code**, escolha **Download ZIP** e extraia o conteúdo para uma pasta permanente. Como o repositório é privado, entre no GitHub com a conta que tem acesso a ele. Também é possível cloná-lo com Git. Abra o PowerShell dentro da pasta extraída — a que contém `Cargo.toml` — e execute:
+Clique em [Baixar o código-fonte em ZIP](https://github.com/euvictormonte/neveslauncherlite/archive/refs/heads/main.zip) para baixar diretamente a versão mais recente da branch `main`. O repositório é privado, então entre no GitHub com uma conta que tenha acesso a ele. Quando o download terminar, extraia o ZIP para uma pasta permanente. Se preferir, abra a [página do repositório](https://github.com/euvictormonte/neveslauncherlite), clique no botão verde **Code** e escolha **Download ZIP**. Abra o PowerShell dentro da pasta extraída — a que contém `Cargo.toml` — e execute:
 
 ```powershell
 cargo build --profile diag --features diagnostics --locked -p victory
