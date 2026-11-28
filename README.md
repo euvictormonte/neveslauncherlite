@@ -8,10 +8,14 @@ Versão personalizada do [KLBF Lab original](https://github.com/PastiiJay/klbf-l
 
 ### 1. Prepare o computador
 
-Você vai precisar de um computador com Windows 10 ou 11 de 64 bits, conexão com a internet durante a instalação e compilação, e uma cópia legítima do jogo. O projeto não fornece os arquivos do jogo. Para compilar, instale:
+Você vai precisar de um computador com Windows 10 ou 11 de 64 bits, conexão com a internet durante a compilação e uma cópia legítima do jogo. O projeto não fornece os arquivos do jogo.
+
+**Atenção:** o ZIP abaixo contém o código-fonte, não um aplicativo pronto para abrir. Para transformar esse código no executável do launcher, instale Rust e as ferramentas de compilação do Windows:
 
 - [Rust pelo rustup](https://rustup.rs).
-- Visual Studio Build Tools com a carga **Desenvolvimento para desktop com C++** e o Windows SDK.
+- Visual Studio Build Tools com a carga **Desenvolvimento para desktop com C++** e o Windows SDK. Se você já tem o Visual Studio instalado com essa carga, não precisa instalar os Build Tools separadamente.
+
+Essas ferramentas são necessárias para compilar o projeto. Quem baixar uma futura versão pronta em **Releases** não precisará instalá-las.
 
 ### 2. Baixe o projeto e compile
 
@@ -21,7 +25,7 @@ Clique em [Baixar o código-fonte em ZIP](https://github.com/euvictormonte/neves
 cargo build --profile diag --features diagnostics --locked -p victory
 ```
 
-A compilação baixa as dependências do projeto e pode demorar alguns minutos na primeira vez. Se o comando `cargo` não for reconhecido, feche e abra o PowerShell depois de instalar o Rust. Se a compilação indicar que faltam ferramentas C++, instale/ajuste o Visual Studio Build Tools e confirme que a carga **Desenvolvimento para desktop com C++** e o Windows SDK estão selecionados. É necessário compilar novamente quando baixar uma versão nova do código.
+A compilação baixa as dependências do projeto e pode demorar alguns minutos na primeira vez. O projeto usa o alvo Rust `x86_64-pc-windows-msvc`, por isso precisa do linker e das bibliotecas do MSVC; o Windows SDK também fornece as ferramentas e bibliotecas usadas na compilação. Se o comando `cargo` não for reconhecido, feche e abra o PowerShell depois de instalar o Rust. Se a compilação indicar ferramentas ausentes, confira no Visual Studio Installer se a carga **Desenvolvimento para desktop com C++** e o Windows SDK estão selecionados. É necessário compilar novamente quando baixar uma versão nova do código.
 
 ### 3. Abra o launcher
 
