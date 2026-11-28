@@ -1,42 +1,59 @@
-# Neves Launcher Lite — guia em português
+# Neves Launcher Lite
 
-> Esta versão deriva do [KLBF Lab original](https://github.com/PastiiJay/klbf-lab); os créditos e a licença originais continuam válidos. A marca Neves Launcher Lite é independente e não oficial. A versão modificada permanece sob GPL-3.0-or-later.
+Versão personalizada do [KLBF Lab original](https://github.com/PastiiJay/klbf-lab), com interface em português do Brasil e identidade visual Neves Launcher Lite. A marca é independente e não oficial.
 
-Identidade visual: fundo **#10191f**, detalhes **#1cc8ff**, com o logo Neves Launcher Lite.
+> Projeto comunitário não oficial. Mantém os créditos e a licença GPL-3.0-or-later da base. Não contém arquivos do jogo: use os arquivos da sua própria cópia.
 
-O KLBF Lab é uma camada de compatibilidade para executar no Windows a versão Xbox Series de um jogo, usando os arquivos da sua própria cópia. O projeto não inclui arquivos do jogo.
+## Como instalar e usar
 
-## Início rápido
+### 1. Prepare o computador
 
-1. Tenha uma cópia legítima do jogo instalada e localize a pasta que contém `game_scarlett_master.exe`.
-2. Instale Rust pelo [rustup](https://rustup.rs) e o Visual Studio Build Tools com o pacote **Desenvolvimento para desktop com C++** e o Windows SDK.
-3. Compile o projeto em um terminal PowerShell:
+Você vai precisar de um computador com Windows 10 ou 11 de 64 bits, conexão com a internet durante a instalação e compilação, e uma cópia legítima do jogo. O projeto não fornece os arquivos do jogo. Para compilar, instale:
 
-   ```powershell
-   cargo build --profile diag --features diagnostics --locked -p victory
-   ```
+- [Rust pelo rustup](https://rustup.rs).
+- Visual Studio Build Tools com a carga **Desenvolvimento para desktop com C++** e o Windows SDK.
 
-4. Inicie o launcher com a pasta dos arquivos do jogo. O primeiro início prepara os shaders e pode levar alguns minutos:
+### 2. Baixe o projeto e compile
 
-   ```powershell
-   .\play.ps1 -Game 'D:\Caminho\Para\SuaCopia'
-   ```
+Baixe o projeto pelo [repositório Neves Launcher Lite](https://github.com/euvictormonte/neveslauncherlite): clique no botão verde **Code**, escolha **Download ZIP** e extraia o conteúdo para uma pasta permanente. Como o repositório é privado, entre no GitHub com a conta que tem acesso a ele. Também é possível cloná-lo com Git. Abra o PowerShell dentro da pasta extraída — a que contém `Cargo.toml` — e execute:
 
-## O que o launcher oferece
+```powershell
+cargo build --profile diag --features diagnostics --locked -p victory
+```
 
-- Perfis Series X e Series S, upscaling, resolução, monitor e modo de janela.
-- Geração de quadros quando compatível com a configuração escolhida.
-- Controles por teclado e mouse junto com controle.
-- Gerenciamento de salvamentos, cópias de segurança e teste de desempenho integrado.
-- Caches locais para reduzir o trabalho de preparação em inicializações futuras.
+A compilação baixa as dependências do projeto e pode demorar alguns minutos na primeira vez. Se o comando `cargo` não for reconhecido, feche e abra o PowerShell depois de instalar o Rust. Se a compilação indicar que faltam ferramentas C++, instale/ajuste o Visual Studio Build Tools e confirme que a carga **Desenvolvimento para desktop com C++** e o Windows SDK estão selecionados. É necessário compilar novamente quando baixar uma versão nova do código.
 
-Os nomes de opções avançadas e variáveis de ambiente permanecem em inglês para coincidir com os comandos e registros do programa.
+### 3. Abra o launcher
 
-## Compilação e documentação
+Na pasta do projeto, dê dois cliques em **Neves Launcher Lite.cmd**. Esse é o arquivo principal: ele abre a janela de configurações do launcher. Se o Windows mostrar um aviso de segurança, confirme que baixou o projeto deste repositório e permita a execução.
 
-- [Instruções de compilação em português](BUILD.pt-BR.md)
-- [README original e histórico técnico](README.upstream.md)
-- [Licença GPL-3.0-or-later](LICENSE)
-- [Repositório original e créditos](https://github.com/PastiiJay/klbf-lab)
+> Não abra `Play-Scarlett.cmd` para usar a interface: esse arquivo inicia o jogo diretamente no modo Series X e serve para execução sem a janela do launcher.
 
-Esta é uma modificação comunitária não oficial. A marca, as correções e os créditos de quem contribuiu para a base original devem permanecer identificados conforme a licença e os avisos do projeto.
+### 4. Escolha a pasta do jogo e inicie
+
+Na primeira abertura, indique a pasta dos arquivos da sua cópia do jogo que contém `game_scarlett_master.exe`. Selecione a pasta, não precisa selecionar o executável. O caminho fica salvo para as próximas vezes. Caso não saiba onde estão os arquivos do jogo, localize `game_scarlett_master.exe` no Explorador de Arquivos e use a pasta onde ele está.
+
+Revise as opções desejadas e clique em **Jogar** para iniciar. Na primeira execução, o launcher prepara os shaders; isso pode levar alguns minutos. Nas próximas inicializações, essa etapa normalmente é mais rápida.
+
+### 5. Carregue um salvamento ZIP (opcional)
+
+Com o jogo fechado, abra a aba **Salvamentos**, escolha **Escolher ZIP e jogar** e selecione o arquivo ZIP que contém os salvamentos. O launcher faz uma cópia de segurança dos salvamentos atuais antes de substituí-los. Depois, clique em **Jogar** quando quiser iniciar o jogo com o salvamento carregado.
+
+## O que está personalizado
+
+- Launcher e textos principais em português do Brasil.
+- Paleta de fundo **#10191f** e detalhes **#1cc8ff** no launcher e na moldura da janela do jogo.
+- Logo Neves Launcher Lite no launcher, executável, capturas de tela e benchmark.
+- Opções de perfil, resolução, geração de quadros, salvamentos, controles e desempenho.
+
+Os nomes de comandos, opções avançadas, caminhos técnicos e variáveis de ambiente continuam com os identificadores originais para preservar compatibilidade com scripts e configurações.
+
+## Dados e solução de problemas
+
+Salvamentos, configurações e cache ficam em `Saved Games\KLBF Lab`. Se a janela abrir e fechar ou o launcher não iniciar, confira se a compilação do passo 2 terminou sem erros e se `target\diag\victory.exe` existe. Execute `Neves Launcher Lite.cmd` novamente depois da compilação.
+
+Veja o [guia de compilação](BUILD.pt-BR.md), o [histórico desta personalização](CHANGELOG.pt-BR.md), a [documentação técnica original](README.upstream.md) e a [licença](LICENSE).
+
+## Créditos
+
+O KLBF Lab deriva de projetos de compatibilidade de código aberto e mantém os avisos de autoria da base. Consulte [README.upstream.md](README.upstream.md) e o [repositório original](https://github.com/PastiiJay/klbf-lab) para os créditos completos. A versão modificada permanece sob GPL-3.0-or-later.
