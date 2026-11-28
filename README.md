@@ -27,21 +27,8 @@ cargo build --profile diag --features diagnostics --locked -p victory
 
 A primeira compilação baixa dependências e pode demorar alguns minutos. O projeto usa o alvo Rust `x86_64-pc-windows-msvc`, que precisa do linker e das bibliotecas do MSVC. Se `cargo` não for reconhecido, reabra o PowerShell após instalar Rust. Se faltarem ferramentas C++, confira no Visual Studio Installer se **Desenvolvimento para desktop com C++** e o Windows SDK estão selecionados. Depois da compilação, abra **Neves Launcher Lite.cmd**.
 
-## O que está personalizado
-
-- Launcher e textos principais em português do Brasil.
-- Paleta de fundo **#10191f** e detalhes **#1cc8ff** no launcher e na moldura da janela do jogo.
-- Logo Neves Launcher Lite no launcher, executável, capturas de tela e benchmark.
-- Opções de perfil, resolução, geração de quadros, salvamentos, controles e desempenho.
-
-Os nomes de comandos, opções avançadas, caminhos técnicos e variáveis de ambiente continuam com os identificadores originais para preservar compatibilidade com scripts e configurações.
-
 ## Dados e solução de problemas
 
 Salvamentos, configurações e cache ficam em `Saved Games\KLBF Lab`. Se a janela abrir e fechar ou o launcher não iniciar, confira se a compilação do passo 2 terminou sem erros e se `target\diag\victory.exe` existe. Execute `Neves Launcher Lite.cmd` novamente depois da compilação.
 
 Veja o [guia de compilação](BUILD.pt-BR.md), o [histórico desta personalização](CHANGELOG.pt-BR.md), a [documentação técnica original](README.upstream.md) e a [licença](LICENSE).
-
-## Créditos
-
-O KLBF Lab deriva de projetos de compatibilidade de código aberto e mantém os avisos de autoria da base. Consulte [README.upstream.md](README.upstream.md) e o [repositório original](https://github.com/PastiiJay/klbf-lab) para os créditos completos. A versão modificada permanece sob GPL-3.0-or-later.
