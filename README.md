@@ -4,44 +4,32 @@ Versão personalizada do [KLBF Lab original](https://github.com/PastiiJay/klbf-l
 
 > Projeto comunitário não oficial. Mantém os créditos e a licença GPL-3.0-or-later da base. Não contém arquivos do jogo: use os arquivos da sua própria cópia.
 
-## Como instalar e usar
+## Como baixar e usar
 
-### 1. Prepare o computador
+1. Acesse [Baixar Neves Launcher Lite](https://github.com/euvictormonte/neveslauncherlite/releases/latest) e baixe **Neves-Launcher-Lite.zip**. Essa é a versão pronta; não precisa instalar Rust nem Visual Studio. Se a página informar que ainda não há uma versão publicada, volte mais tarde.
+2. Extraia o ZIP. Abra a pasta **Neves Launcher Lite** e dê dois cliques em **Neves Launcher Lite.cmd**. Não escolha o ZIP do código-fonte em **Code → Download ZIP**: ele é destinado a quem vai compilar o projeto.
+3. Na primeira abertura, selecione a pasta da sua própria cópia do jogo que contém `game_scarlett_master.exe`. Se não souber onde ela está, procure esse arquivo no Explorador de Arquivos e selecione a pasta que o contém. O caminho será lembrado.
+4. Ajuste as opções se quiser e clique em **Jogar**. Na primeira execução, os shaders são preparados e essa etapa pode levar alguns minutos.
 
-Você vai precisar de um computador com Windows 10 ou 11 de 64 bits, conexão com a internet durante a compilação e uma cópia legítima do jogo. O projeto não fornece os arquivos do jogo.
+O pacote não inclui os arquivos do jogo. É necessário ter uma cópia legítima. O launcher baixa componentes oficiais da Microsoft e da AMD na primeira inicialização; mantenha a conexão com a internet nesse primeiro uso.
 
-**Atenção:** o ZIP abaixo contém o código-fonte, não um aplicativo pronto para abrir. Para transformar esse código no executável do launcher, instale Rust e as ferramentas de compilação do Windows:
+> O Windows pode exibir um aviso do SmartScreen porque o launcher não tem assinatura digital. Só permita a execução se tiver baixado o pacote pela página oficial de Releases deste projeto.
 
-- [Rust pelo rustup](https://rustup.rs).
-- Visual Studio Build Tools com a carga **Desenvolvimento para desktop com C++** e o Windows SDK. Se você já tem o Visual Studio instalado com essa carga, não precisa instalar os Build Tools separadamente.
+## Como carregar um salvamento ZIP (opcional)
 
-Essas ferramentas são necessárias para compilar o projeto. Quem baixar uma futura versão pronta em **Releases** não precisará instalá-las.
+Com o jogo fechado, abra a aba **Salvamentos**, escolha **Escolher ZIP e jogar** e selecione o arquivo ZIP que contém os salvamentos. O launcher faz uma cópia de segurança dos salvamentos atuais antes de substituí-los. Depois, clique em **Jogar** quando quiser iniciar com o salvamento carregado.
 
-### 2. Baixe o projeto e compile
+## Compilar a partir do código-fonte (opcional)
 
-Clique em [Baixar o código-fonte em ZIP](https://github.com/euvictormonte/neveslauncherlite/archive/refs/heads/main.zip) para baixar diretamente a versão mais recente da branch `main`. O repositório é privado, então entre no GitHub com uma conta que tenha acesso a ele. Quando o download terminar, extraia o ZIP para uma pasta permanente. Se preferir, abra a [página do repositório](https://github.com/euvictormonte/neveslauncherlite), clique no botão verde **Code** e escolha **Download ZIP**. Abra o PowerShell dentro da pasta extraída — a que contém `Cargo.toml` — e execute:
+Para compilar em vez de baixar a versão pronta, use Windows 10 ou 11 de 64 bits e instale [Rust pelo rustup](https://rustup.rs) e Visual Studio Build Tools com a carga **Desenvolvimento para desktop com C++** e o Windows SDK. Se essa carga já estiver instalada no Visual Studio, não precisa instalar os Build Tools separadamente.
+
+Baixe o código-fonte com **Code → Download ZIP** ou clone o repositório. Abra o PowerShell na pasta que contém `Cargo.toml` e rode:
 
 ```powershell
 cargo build --profile diag --features diagnostics --locked -p victory
 ```
 
-A compilação baixa as dependências do projeto e pode demorar alguns minutos na primeira vez. O projeto usa o alvo Rust `x86_64-pc-windows-msvc`, por isso precisa do linker e das bibliotecas do MSVC; o Windows SDK também fornece as ferramentas e bibliotecas usadas na compilação. Se o comando `cargo` não for reconhecido, feche e abra o PowerShell depois de instalar o Rust. Se a compilação indicar ferramentas ausentes, confira no Visual Studio Installer se a carga **Desenvolvimento para desktop com C++** e o Windows SDK estão selecionados. É necessário compilar novamente quando baixar uma versão nova do código.
-
-### 3. Abra o launcher
-
-Na pasta do projeto, dê dois cliques em **Neves Launcher Lite.cmd**. Esse é o arquivo principal: ele abre a janela de configurações do launcher. Se o Windows mostrar um aviso de segurança, confirme que baixou o projeto deste repositório e permita a execução.
-
-> Não abra `Play-Scarlett.cmd` para usar a interface: esse arquivo inicia o jogo diretamente no modo Series X e serve para execução sem a janela do launcher.
-
-### 4. Escolha a pasta do jogo e inicie
-
-Na primeira abertura, indique a pasta dos arquivos da sua cópia do jogo que contém `game_scarlett_master.exe`. Selecione a pasta, não precisa selecionar o executável. O caminho fica salvo para as próximas vezes. Caso não saiba onde estão os arquivos do jogo, localize `game_scarlett_master.exe` no Explorador de Arquivos e use a pasta onde ele está.
-
-Revise as opções desejadas e clique em **Jogar** para iniciar. Na primeira execução, o launcher prepara os shaders; isso pode levar alguns minutos. Nas próximas inicializações, essa etapa normalmente é mais rápida.
-
-### 5. Carregue um salvamento ZIP (opcional)
-
-Com o jogo fechado, abra a aba **Salvamentos**, escolha **Escolher ZIP e jogar** e selecione o arquivo ZIP que contém os salvamentos. O launcher faz uma cópia de segurança dos salvamentos atuais antes de substituí-los. Depois, clique em **Jogar** quando quiser iniciar o jogo com o salvamento carregado.
+A primeira compilação baixa dependências e pode demorar alguns minutos. O projeto usa o alvo Rust `x86_64-pc-windows-msvc`, que precisa do linker e das bibliotecas do MSVC. Se `cargo` não for reconhecido, reabra o PowerShell após instalar Rust. Se faltarem ferramentas C++, confira no Visual Studio Installer se **Desenvolvimento para desktop com C++** e o Windows SDK estão selecionados. Depois da compilação, abra **Neves Launcher Lite.cmd**.
 
 ## O que está personalizado
 

@@ -1,7 +1,7 @@
 name: Release
 
 # A v* tag pushed: the players' zip (only our own files, scripts/package-release.ps1) built and published as
-# that tag's release. Run by hand: the same zip, kept as a workflow artifact; it is published only when the
+# that tag's latest release. Run by hand: the same zip, kept as a workflow artifact; it is published only when the
 # run is started on a tag (ref_type tag), never from a branch.
 on:
   push:
@@ -39,12 +39,12 @@ jobs:
           $zip = ./scripts/package-release.ps1 -Tag $env:TAG -Victory target/diag/victory.exe -Out dist
           "zip=$zip" >> $env:GITHUB_OUTPUT
           "sha=$((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLower())" >> $env:GITHUB_OUTPUT
-          # KLBF-Lab.zip (files in a "KLBF Lab" folder, for people) beside the flat one (for the updater)
-          "zip2=dist/KLBF-Lab.zip" >> $env:GITHUB_OUTPUT
-          "sha2=$((Get-FileHash -Algorithm SHA256 -LiteralPath dist/KLBF-Lab.zip).Hash.ToLower())" >> $env:GITHUB_OUTPUT
+          # Neves-Launcher-Lite.zip (files in a "Neves Launcher Lite" folder, for people) beside the flat one (for the updater)
+          "zip2=dist/Neves-Launcher-Lite.zip" >> $env:GITHUB_OUTPUT
+          "sha2=$((Get-FileHash -Algorithm SHA256 -LiteralPath dist/Neves-Launcher-Lite.zip).Hash.ToLower())" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: klbf-lab-win64
+          name: neves-launcher-lite-win64
           path: |
             ${{ steps.pkg.outputs.zip }}
             ${{ steps.pkg.outputs.zip2 }}
@@ -55,16 +55,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Every release starts as a pre-release, never "Latest": the launcher's update check (/releases/latest)
-          # offers it to no one until it is promoted by hand (gh release edit <tag> --prerelease=false --latest).
-          # (v26.11.4) The notes from a file: escaped quotes inside --notes split under pwsh (v26.11.3's publish
-          # failed). The updater reads the first "SHA-256 of the zip: <hash>": it stays the flat zip's.
+          # Publish a stable latest release with an easy-to-find, branded user download.
+          # The updater reads the first "SHA-256 of the zip: <hash>": it stays the flat zip's.
           $notes = @(
-            'Download KLBF-Lab.zip, extract it, open the "KLBF Lab" folder, double-click "KLBF Lab.cmd", choose your own game folder. No game files are included.'
-            'KLBF-Lab-win64.zip is the same files, for the automatic update.'
+            'Baixe Neves-Launcher-Lite.zip, extraia os arquivos e abra a pasta "Neves Launcher Lite".'
+            'Execute "Neves Launcher Lite.cmd", selecione a pasta dos arquivos da sua própria cópia do jogo e clique em Jogar. Os arquivos do jogo não estão incluídos.'
+            'KLBF-Lab-win64.zip contém os mesmos arquivos em formato usado pelo atualizador.'
             ''
             'SHA-256 of the zip: ${{ steps.pkg.outputs.sha }} (KLBF-Lab-win64.zip)'
-            'SHA-256 of KLBF-Lab.zip: ${{ steps.pkg.outputs.sha2 }}'
+            'SHA-256 do pacote para usuários: ${{ steps.pkg.outputs.sha2 }} (Neves-Launcher-Lite.zip)'
           ) -join "`n"
           Set-Content -LiteralPath notes.md -Value $notes -Encoding utf8NoBOM
-          gh release create "${{ github.ref_name }}" "${{ steps.pkg.outputs.zip2 }}" "${{ steps.pkg.outputs.zip }}" --prerelease --latest=false --title "KLBF Lab ${{ github.ref_name }}" --notes-file notes.md
+          gh release create "${{ github.ref_name }}" "${{ steps.pkg.outputs.zip2 }}" "${{ steps.pkg.outputs.zip }}" --latest --title "Neves Launcher Lite ${{ github.ref_name }}" --notes-file notes.md

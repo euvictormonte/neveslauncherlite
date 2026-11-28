@@ -80,7 +80,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 # spills them loose). KLBF-Lab-win64.zip stays flat: the updater (v26.11.2 on) downloads that one.
 $folderRoot = Join-Path $Out 'folder'
 $folder = Join-Path $folderRoot 'Neves Launcher Lite'
-$zip2 = Join-Path $Out 'KLBF-Lab.zip'
+$zip2 = Join-Path $Out 'Neves-Launcher-Lite.zip'
 foreach ($p in $folderRoot, $zip2) { if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force } }
 New-Item -ItemType Directory -Force -Path $folderRoot | Out-Null
 Copy-Item -LiteralPath $stage -Destination $folder -Recurse
