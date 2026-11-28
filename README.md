@@ -1,9 +1,5 @@
 # Neves Launcher Lite
 
-Versão personalizada do [KLBF Lab original](https://github.com/PastiiJay/klbf-lab), com interface em português do Brasil e identidade visual Neves Launcher Lite. A marca é independente e não oficial.
-
-> Projeto comunitário não oficial. Mantém os créditos e a licença GPL-3.0-or-later da base. Não contém arquivos do jogo: use os arquivos da sua própria cópia.
-
 ## Como baixar e usar
 
 1. Acesse [Baixar Neves Launcher Lite](https://github.com/euvictormonte/neveslauncherlite/releases/latest) e baixe **Neves-Launcher-Lite.zip**. Essa é a versão pronta; não precisa instalar Rust nem Visual Studio. Se a página informar que ainda não há uma versão publicada, volte mais tarde.
